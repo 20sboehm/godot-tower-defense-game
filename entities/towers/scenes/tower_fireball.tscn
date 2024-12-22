@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3 uid="uid://dl0d852sni28f"]
+[gd_scene load_steps=7 format=3 uid="uid://dl0d852sni28f"]
 
 [ext_resource type="Script" path="res://entities/towers/tower_fireball.gd" id="1_a76b0"]
 [ext_resource type="Texture2D" uid="uid://bctj462o4ik3" path="res://entities/towers/tower_fireball.png" id="2_2tryt"]
 [ext_resource type="Texture2D" uid="uid://beeykolxn3a5y" path="res://assets/progress-bar-circle.png" id="3_nvjnm"]
+[ext_resource type="Texture2D" uid="uid://bo28aljawejki" path="res://entities/projectiles/dot.png" id="4_xlvoe"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_p7gc7"]
 size = Vector2(20, 28)
@@ -18,24 +19,29 @@ script = ExtResource("1_a76b0")
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_2tryt")
 hframes = 5
-frame = 2
 
 [node name="ClickBoxCollision" type="CollisionShape2D" parent="."]
+visible = false
 position = Vector2(0, 1)
 shape = SubResource("RectangleShape2D_p7gc7")
 
-[node name="EnemyTargeter" type="Area2D" parent="."]
+[node name="Targeter" type="Area2D" parent="."]
 position = Vector2(0, -10)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="EnemyTargeter"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Targeter"]
+visible = false
 position = Vector2(0, 10)
 shape = SubResource("CircleShape2D_lk2uo")
 
-[node name="AttackTimer" type="Timer" parent="EnemyTargeter"]
+[node name="AttackTimer" type="Timer" parent="Targeter"]
 one_shot = true
 
 [node name="IceTimer" type="Timer" parent="."]
 wait_time = 3.0
+
+[node name="WarmTimer" type="Timer" parent="."]
+wait_time = 1.5
+one_shot = true
 
 [node name="TextureProgressBar" type="TextureProgressBar" parent="."]
 offset_left = 11.0
@@ -51,3 +57,10 @@ texture_under = ExtResource("3_nvjnm")
 texture_progress = ExtResource("3_nvjnm")
 tint_under = Color(0, 0, 0, 0.443137)
 tint_progress = Color(2.02149e-06, 0.755407, 0.0124455, 1)
+
+[node name="Glow" type="PointLight2D" parent="."]
+position = Vector2(0, -10)
+scale = Vector2(0.144287, 0.138808)
+color = Color(1, 0.411765, 0.0156863, 1)
+energy = 0.5
+texture = ExtResource("4_xlvoe")

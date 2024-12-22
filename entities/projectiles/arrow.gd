@@ -28,11 +28,10 @@ func _ready() -> void:
 	lifetime_timer.start()
 
 func _process(delta: float) -> void:
-	#rotation = rot_in_rads + (PI * 0.5)
 	position += velocity * speed * delta
 
 func _on_area_entered(area: Area2D) -> void:
-	if area.is_in_group("enemy") and pierce > 0 and not area.get_parent().is_dead:
+	if area.is_in_group("slime") and pierce > 0 and not area.get_parent().is_dead:
 		area.get_parent().take_damage(1)
 		pierce -= 1
 		if pierce == 0:

@@ -7,6 +7,7 @@ var fireball_explosion: PackedScene = preload("res://entities/projectiles/scenes
 var deactivated: bool = false
 
 var speed: int = 150
+#var speed: int = 50
 var velocity: Vector2
 var rot_in_rads: float
 var proj_range: float
@@ -35,7 +36,7 @@ func _process(delta: float) -> void:
 	position += velocity * speed * delta
 
 func _on_area_entered(area: Area2D) -> void:
-	if area.is_in_group("enemy") and area.get_parent().is_dead == false:
+	if area.is_in_group("slime") and area.get_parent().is_dead == false:
 		if deactivated:
 			return
 		deactivated = true

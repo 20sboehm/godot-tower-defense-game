@@ -25,7 +25,7 @@ func take_damage(dmg: int) -> void:
 
 func level_over() -> void:
 	LevelState.level_lost = true
-	var enemies: Array[Node] = get_tree().get_nodes_in_group("enemy")
+	var enemies: Array[Node] = get_tree().get_nodes_in_group("slime")
 	for i in range(enemies.size()):
 		enemies[i].get_parent().queue_free()
 	GameState.rp += LevelState.earned_rp

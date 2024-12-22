@@ -16,6 +16,7 @@ var game_speed: int = 1 # Track game speed for pausing/unpausing
 @onready var fireball_tower_button: Button = %FireballTowerButton
 @onready var zap_tower_button: Button = %ZapTowerButton
 @onready var beam_tower_button: Button = %BeamTowerButton
+@onready var oven_tower_button: Button = %OvenTowerButton
 
 ## Game speed
 @onready var game_speed_label: Label = %GameSpeedLabel
@@ -72,10 +73,12 @@ var game_speed: int = 1 # Track game speed for pausing/unpausing
 func _ready() -> void:
 	connect_signals()
 	
-	archer_tower_button.text = "Archer Tower\n" + str(GameC.t_data[GameC.TowerType.ARCHER]["cost"]) + "g"
-	fireball_tower_button.text = "Fireball Tower\n" + str(GameC.t_data[GameC.TowerType.FIREBALL]["cost"]) + "g"
-	zap_tower_button.text = "Zap Tower\n" + str(GameC.t_data[GameC.TowerType.ZAP]["cost"]) + "g"
-	beam_tower_button.text = "Beam Tower\n" + str(GameC.t_data[GameC.TowerType.BEAM]["cost"]) + "g"
+	# TODO make this dynamic?
+	archer_tower_button.text = "Archer Tower (A)\n" + str(GameC.t_data[GameC.TowerType.ARCHER]["cost"]) + "g"
+	fireball_tower_button.text = "Fireball Tower (F)\n" + str(GameC.t_data[GameC.TowerType.FIREBALL]["cost"]) + "g"
+	zap_tower_button.text = "Zap Tower (Z)\n" + str(GameC.t_data[GameC.TowerType.ZAP]["cost"]) + "g"
+	beam_tower_button.text = "Beam Tower (B)\n" + str(GameC.t_data[GameC.TowerType.BEAM]["cost"]) + "g"
+	oven_tower_button.text = "Oven Tower (O)\n" + str(GameC.t_data[GameC.TowerType.OVEN]["cost"]) + "g"
 	
 	win_panel.visible = false
 	loss_panel.visible = false
@@ -89,6 +92,32 @@ func _unhandled_input(event: InputEvent) -> void:
 		LevelState.paused = not LevelState.paused
 		
 		get_viewport().set_input_as_handled()
+	
+	if event is InputEventKey and event.pressed:
+		if event.keycode == KEY_A:
+			SignalBus.update_building_selection.emit(GameC.TowerType.ARCHER)
+		elif event.keycode == KEY_F:
+			SignalBus.update_building_selection.emit(GameC.TowerType.FIREBALL)
+		elif event.keycode == KEY_Z:
+			SignalBus.update_building_selection.emit(GameC.TowerType.ZAP)
+		elif event.keycode == KEY_B:
+			SignalBus.update_building_selection.emit(GameC.TowerType.BEAM)
+		elif event.keycode == KEY_O:
+			SignalBus.update_building_selection.emit(GameC.TowerType.OVEN)
+		elif event.keycode == KEY_U:
+			SignalBus.upgrade_tower.emit()
+		elif event.keycode == KEY_ENTER:
+			SignalBus.wave_start.emit()
+		elif event.keycode == KEY_1:
+			game_speed = 1
+			if LevelState.paused:
+				return
+			Engine.time_scale = 1
+		elif event.keycode == KEY_2:
+			game_speed = 2
+			if LevelState.paused:
+				return
+			Engine.time_scale = 2
 
 func _process(_delta: float) -> void:
 	fps_label.text = str(Engine.get_frames_per_second()) + " FPS"
@@ -106,12 +135,15 @@ func _process(_delta: float) -> void:
 		start_wave_button.text = "Level over!"
 	else:
 		start_wave_button.disabled = false
-		start_wave_button.text = "Start Wave " + str(LevelState.wave)
+		start_wave_button.text = "Start Wave " + str(LevelState.wave) + " (Enter)"
 	
+	
+	# set the different tower types up top or something like that and run this for every tower button?
 	set_button_state(archer_tower_button, LevelState.gold < GameC.t_data[GameC.TowerType.ARCHER]["cost"])
 	set_button_state(fireball_tower_button, LevelState.gold < GameC.t_data[GameC.TowerType.FIREBALL]["cost"])
 	set_button_state(zap_tower_button, LevelState.gold < GameC.t_data[GameC.TowerType.ZAP]["cost"])
 	set_button_state(beam_tower_button, LevelState.gold < GameC.t_data[GameC.TowerType.BEAM]["cost"])
+	set_button_state(oven_tower_button, LevelState.gold < GameC.t_data[GameC.TowerType.OVEN]["cost"])
 	
 	set_upgrade_panel_state()
 	
@@ -137,6 +169,7 @@ func connect_signals() -> void:
 	fireball_tower_button.button_down.connect(_on_fireball_tower_button_down)
 	zap_tower_button.button_down.connect(_on_zap_tower_button_down)
 	beam_tower_button.button_down.connect(_on_beam_tower_button_down)
+	oven_tower_button.button_down.connect(_on_oven_tower_button_down)
 	win_back_to_command_center.button_down.connect(_on_back_to_command_center_button_down)
 	loss_back_to_command_center.button_down.connect(_on_back_to_command_center_button_down)
 	unpause_button.button_down.connect(_on_unpause_button_down)
@@ -210,16 +243,16 @@ func set_upgrade_panel_state() -> void:
 			if desc_id == t_lvl + 1:
 				desc.add_theme_color_override("font_color", grey)
 	
-	# Upgrade button
+	# Upgrade buttonu
 	if t_lvl >= GameC.t_data[t_type]["lvl_data"].size():
 		upgrade_button.disabled = true
 		upgrade_button.text = "Max Level"
 	elif LevelState.gold < GameC.t_data[t_type]["lvl_data"][t_lvl + 1]["upgrade_cost"]:
 		upgrade_button.disabled = true
-		upgrade_button.text = "Upgrade\n" + str(GameC.t_data[t_type]["lvl_data"][t_lvl + 1]["upgrade_cost"]) + "g"
+		upgrade_button.text = "Upgrade (U)\n" + str(GameC.t_data[t_type]["lvl_data"][t_lvl + 1]["upgrade_cost"]) + "g"
 	else:
 		upgrade_button.disabled = false
-		upgrade_button.text = "Upgrade\n" + str(GameC.t_data[t_type]["lvl_data"][t_lvl + 1]["upgrade_cost"]) + "g"
+		upgrade_button.text = "Upgrade (U)\n" + str(GameC.t_data[t_type]["lvl_data"][t_lvl + 1]["upgrade_cost"]) + "g"
 	
 	# Sell button
 	var sell_percent: float = 0.8
@@ -262,6 +295,9 @@ func _on_zap_tower_button_down() -> void:
 
 func _on_beam_tower_button_down() -> void:
 	SignalBus.update_building_selection.emit(GameC.TowerType.BEAM)
+
+func _on_oven_tower_button_down() -> void:
+	SignalBus.update_building_selection.emit(GameC.TowerType.OVEN)
 
 func _on_game_speed_one_button_down() -> void:
 	game_speed = 1

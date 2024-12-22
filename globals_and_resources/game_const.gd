@@ -1,10 +1,17 @@
 extends Node
 
+## Physics layers
+# Enemies: 1
+# Projectiles: 1
+# Towers: 2
+
 enum EnemyType {
 	GREEN_SLIME,
 	BLUE_SLIME,
 	TANK_SLIME,
+	HEALER_SLIME,
 	ICE_SLIME,
+	BLACK_SLIME,
 	SLIME_BOSS_ONE,
 	SLIME_BOSS_TWO,
 }
@@ -15,11 +22,39 @@ enum TowerType {
 	FIREBALL,
 	ZAP,
 	BEAM,
+	OVEN,
 }
 
 enum Upgrade {
 	START_GOLD,
 	WAVE_CLEAR_AWARD,
+}
+
+var enemy_scene_dirs: Dictionary = {
+	EnemyType.GREEN_SLIME: "res://entities/enemies/scenes/slime_green.tscn",
+	EnemyType.BLUE_SLIME: "res://entities/enemies/scenes/slime_blue.tscn",
+	EnemyType.TANK_SLIME: "res://entities/enemies/scenes/slime_tank.tscn",
+	EnemyType.HEALER_SLIME: "res://entities/enemies/scenes/slime_healer.tscn",
+	EnemyType.ICE_SLIME: "res://entities/enemies/scenes/slime_ice.tscn",
+	EnemyType.BLACK_SLIME: "res://entities/enemies/scenes/slime_black.tscn",
+	EnemyType.SLIME_BOSS_ONE: "res://entities/enemies/scenes/slime_boss_1.tscn",
+	EnemyType.SLIME_BOSS_TWO: "res://entities/enemies/scenes/slime_boss_2.tscn",
+}
+
+var tower_sprite_dirs: Dictionary = {
+	TowerType.ARCHER: "res://entities/towers/tower_archer.png",
+	TowerType.FIREBALL: "res://entities/towers/tower_fireball.png",
+	TowerType.ZAP: "res://entities/towers/tower_zap.png",
+	TowerType.BEAM: "res://entities/towers/tower_beam.png",
+	TowerType.OVEN: "res://entities/towers/tower_oven.png",
+}
+
+var tower_scene_dirs: Dictionary = {
+	TowerType.ARCHER: "res://entities/towers/scenes/tower_archer.tscn",
+	TowerType.FIREBALL: "res://entities/towers/scenes/tower_fireball.tscn",
+	TowerType.ZAP: "res://entities/towers/scenes/tower_zap.tscn",
+	TowerType.BEAM: "res://entities/towers/scenes/tower_beam.tscn",
+	TowerType.OVEN: "res://entities/towers/scenes/tower_oven.tscn",
 }
 
 var upgrade_data: Dictionary = {
@@ -100,12 +135,20 @@ var level_wave_data: Dictionary = {
 	# Level
 	1: {
 		# Wave
+		#1: [
+			## Phase
+			#{
+				#"enemy_type": EnemyType.GREEN_SLIME,
+				#"count": 5,
+				#"wait_time": 0.6
+			#},
+		#],
 		1: [
 			# Phase
 			{
-				"enemy_type": EnemyType.GREEN_SLIME,
-				"count": 5,
-				"wait_time": 0.6
+				"enemy_type": EnemyType.BLACK_SLIME,
+				"count": 3,
+				"wait_time": 1.0
 			},
 		],
 		2: [
@@ -153,14 +196,19 @@ var level_wave_data: Dictionary = {
 		],
 		6: [
 			{
+				"enemy_type": EnemyType.BLUE_SLIME,
+				"count": 20,
+				"wait_time": 0.4
+			},
+			{
 				"enemy_type": EnemyType.GREEN_SLIME,
-				"count": 30,
-				"wait_time": 0.15
+				"count": 20,
+				"wait_time": 0.2
 			},
 			{
 				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 30,
-				"wait_time": 0.5
+				"count": 20,
+				"wait_time": 0.4
 			},
 		],
 		7: [
@@ -192,41 +240,88 @@ var level_wave_data: Dictionary = {
 		],
 		8: [
 			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 50,
-				"wait_time": 0.2
-			},
-			{
-				"enemy_type": EnemyType.GREEN_SLIME,
-				"count": 20,
-				"wait_time": 0.2
+				"enemy_type": EnemyType.TANK_SLIME,
+				"count": 10,
+				"wait_time": 0.3
 			},
 			{
 				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 50,
+				"count": 30,
 				"wait_time": 0.2
 			},
 		],
 		9: [
 			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 25,
-				"wait_time": 1.2
+				"enemy_type": EnemyType.BLUE_SLIME,
+				"count": 30,
+				"wait_time": 0.3
+			},
+			{
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 3,
+				"wait_time": 0.3
+			},
+			{
+				"enemy_type": EnemyType.BLUE_SLIME,
+				"count": 30,
+				"wait_time": 0.3
+			},
+			{
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 3,
+				"wait_time": 0.3
+			},
+			{
+				"enemy_type": EnemyType.BLUE_SLIME,
+				"count": 30,
+				"wait_time": 0.3
 			},
 		],
 		10: [
+			{
+				"enemy_type": EnemyType.TANK_SLIME,
+				"count": 5,
+				"wait_time": 1.2
+			},
+			{
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 3,
+				"wait_time": 1.0
+			},
+			{
+				"enemy_type": EnemyType.TANK_SLIME,
+				"count": 5,
+				"wait_time": 1.2
+			},
+		],
+		11: [
 			{
 				"enemy_type": EnemyType.TANK_SLIME,
 				"count": 20,
 				"wait_time": 0.8
 			},
 			{
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 3,
+				"wait_time": 0.4
+			},
+			{
 				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 80,
+				"count": 30,
+				"wait_time": 0.2
+			},
+			{
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 3,
+				"wait_time": 0.4
+			},
+			{
+				"enemy_type": EnemyType.BLUE_SLIME,
+				"count": 30,
 				"wait_time": 0.2
 			},
 		],
-		11: [
+		12: [
 			{
 				"enemy_type": EnemyType.SLIME_BOSS_ONE,
 				"count": 1,
@@ -243,26 +338,105 @@ var level_wave_data: Dictionary = {
 				"wait_time": 1.0
 			},
 		],
-		#1: [
-			## Phase
-			#{
-				#"enemy_type": EnemyType.BLUE_SLIME,
-				#"count": 1,
-				#"wait_time": 0.6
-			#},
-		#],
 		2: [
 			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 10,
+				"enemy_type": EnemyType.ICE_SLIME,
+				"count": 5,
+				"wait_time": 0.6
+			},
+			{
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 5,
+				"wait_time": 0.6
+			},
+			{
+				"enemy_type": EnemyType.ICE_SLIME,
+				"count": 5,
 				"wait_time": 0.6
 			},
 		],
 		3: [
 			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 15,
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 10,
+				"wait_time": 0.5
+			},
+		],
+		4: [
+			{
+				"enemy_type": EnemyType.BLACK_SLIME,
+				"count": 30,
+				"wait_time": 0.2
+			},
+		],
+		5: [
+			{
+				"enemy_type": EnemyType.TANK_SLIME,
+				"count": 10,
 				"wait_time": 0.6
+			},
+			{
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 10,
+				"wait_time": 0.4
+			},
+			{
+				"enemy_type": EnemyType.BLACK_SLIME,
+				"count": 25,
+				"wait_time": 0.2
+			},
+		],
+		6: [
+			{
+				"enemy_type": EnemyType.ICE_SLIME,
+				"count": 40,
+				"wait_time": 0.3
+			},
+		],
+		7: [
+			{
+				"enemy_type": EnemyType.ICE_SLIME,
+				"count": 15,
+				"wait_time": 0.3
+			},
+			{
+				"enemy_type": EnemyType.BLACK_SLIME,
+				"count": 80,
+				"wait_time": 0.1
+			},
+		],
+		8: [
+			{
+				"enemy_type": EnemyType.TANK_SLIME,
+				"count": 60,
+				"wait_time": 0.2
+			},
+		],
+		9: [
+			{
+				"enemy_type": EnemyType.ICE_SLIME,
+				"count": 30,
+				"wait_time": 0.2
+			},
+			{
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 8,
+				"wait_time": 0.2
+			},
+			{
+				"enemy_type": EnemyType.TANK_SLIME,
+				"count": 30,
+				"wait_time": 0.2
+			},
+			{
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 8,
+				"wait_time": 0.2
+			},
+			{
+				"enemy_type": EnemyType.BLACK_SLIME,
+				"count": 50,
+				"wait_time": 0.05
 			},
 		],
 	}
@@ -289,18 +463,34 @@ var e_data: Dictionary = {
 	EnemyType.TANK_SLIME: {
 		"hp": 15,
 		"speed": 35,
-		"tower_damage": 3,
+		"tower_damage": 5,
 		"label": "Tank Slime",
 		"gold_award": 15,
-		"rp_award": 3,
+		"rp_award": 5,
+	},
+	EnemyType.HEALER_SLIME: {
+		"hp": 5,
+		"speed": 35,
+		"tower_damage": 1,
+		"label": "Healer Slime",
+		"gold_award": 20,
+		"rp_award": 5,
 	},
 	EnemyType.ICE_SLIME: {
-		"hp": 5,
+		"hp": 7,
 		"speed": 40,
 		"tower_damage": 5,
 		"label": "Ice Slime",
-		"gold_award": 20,
+		"gold_award": 25,
 		"rp_award": 5,
+	},
+	EnemyType.BLACK_SLIME: {
+		"hp": 5,
+		"speed": 60,
+		"tower_damage": 3,
+		"label": "Black Slime",
+		"gold_award": 10,
+		"rp_award": 2,
 	},
 	EnemyType.SLIME_BOSS_ONE: {
 		"hp": 500,
@@ -461,11 +651,47 @@ var t_data: Dictionary = {
 			},
 			3: {
 				"upgrade_cost": 1100,
-				"upgrade_desc": "Damage +2",
+				"upgrade_desc": "Damage +1",
 				"stats": {
-					"damage": 3,
+					"damage": 2,
 					"atk_range": 80,
 					"atk_cooldown": 0.2,
+				},
+			},
+		},
+	},
+	TowerType.OVEN: {
+		"cost": 300,
+		"label": "Oven",
+		"lvl_data": {
+			1: {
+				"upgrade_cost": 0,
+				"upgrade_desc": "Base stats",
+				"stats": {
+					#"damage": 1,
+					"atk_range": 60,
+					"atk_cooldown": 4.0,
+					"boost_length": 1.0,
+				},
+			},
+			2: {
+				"upgrade_cost": 150,
+				"upgrade_desc": "Heat wave delay -25%",
+				"stats": {
+					#"damage": 1,
+					"atk_range": 60,
+					"atk_cooldown": 3.0,
+					"boost_length": 1.0,
+				},
+			},
+			3: {
+				"upgrade_cost": 400,
+				"upgrade_desc": "Heat wave radius +50%",
+				"stats": {
+					#"damage": 2,
+					"atk_range": 90,
+					"atk_cooldown": 3.0,
+					"boost_length": 1.0,
 				},
 			},
 		},

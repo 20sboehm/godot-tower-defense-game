@@ -1,7 +1,8 @@
-[gd_scene load_steps=7 format=3 uid="uid://b52rp6rlqqt15"]
+[gd_scene load_steps=8 format=3 uid="uid://b52rp6rlqqt15"]
 
 [ext_resource type="Script" path="res://entities/projectiles/fireball_explosion.gd" id="1_gmu6r"]
 [ext_resource type="Texture2D" uid="uid://tjybhnvf5tla" path="res://entities/projectiles/fireball_explosion.png" id="2_x4yr5"]
+[ext_resource type="Texture2D" uid="uid://bo28aljawejki" path="res://entities/projectiles/dot.png" id="3_dtx34"]
 
 [sub_resource type="Animation" id="Animation_3dypy"]
 length = 0.001
@@ -99,3 +100,10 @@ autoplay = "default"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_6h0ys")
 disabled = true
+
+[node name="PointLight2D" type="PointLight2D" parent="."]
+visible = false
+scale = Vector2(0.578125, 0.556171)
+color = Color(1, 0.411765, 0.0156863, 1)
+energy = 2.5
+texture = ExtResource("3_dtx34")

@@ -10,32 +10,20 @@ var selected_tower_blueprint: GameC.TowerType = GameC.TowerType.NONE:
 				remove_child(icon)
 			return
 		LevelState.is_building = true
-		match (new_selection):
-			GameC.TowerType.ARCHER:
-				icon.set_texture(archer_tower_sprite)
-			GameC.TowerType.FIREBALL:
-				icon.set_texture(fireball_tower_sprite)
-			GameC.TowerType.ZAP:
-				icon.set_texture(zap_tower_sprite)
-			GameC.TowerType.BEAM:
-				icon.set_texture(beam_tower_sprite)
+		icon.set_texture(load(GameC.tower_sprite_dirs[new_selection]))
 		icon.position = get_global_mouse_position()
 		add_child(icon)
 
 var icon: Sprite2D
 var game: Node2D
 var done_spawning: bool = false
-var archer_tower_sprite: Resource = preload("res://entities/towers/tower_archer.png")
-var fireball_tower_sprite: Resource = preload("res://entities/towers/tower_fireball.png")
-var zap_tower_sprite: Resource = preload("res://entities/towers/tower_zap.png")
-var beam_tower_sprite: Resource = preload("res://entities/towers/tower_beam.png")
 
 @onready var spawner: Node2D = $Spawner
 @onready var tile_map: TileMap = $TileMap
 
 func _ready() -> void:
 	#debug_calc_gold_at_each_wave()
-	#debug_calc_total_slime_hp_of_each_wave()
+	debug_calc_total_slime_hp_of_each_wave()
 	
 	connect_signals()
 	
@@ -71,16 +59,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		
 		LevelState.gold -= GameC.t_data[selected_tower_blueprint]["cost"]
 		
-		var new_tower: Tower
-		match (selected_tower_blueprint):
-			GameC.TowerType.ARCHER:
-				new_tower = Tower.create(GameC.TowerType.ARCHER, tower_pos)
-			GameC.TowerType.FIREBALL:
-				new_tower = Tower.create(GameC.TowerType.FIREBALL, tower_pos)
-			GameC.TowerType.ZAP:
-				new_tower = Tower.create(GameC.TowerType.ZAP, tower_pos)
-			GameC.TowerType.BEAM:
-				new_tower = Tower.create(GameC.TowerType.BEAM, tower_pos)
+		var new_tower: Tower = Tower.create(selected_tower_blueprint, tower_pos)
 		add_child(new_tower)
 		
 		selected_tower_blueprint = GameC.TowerType.NONE
@@ -91,7 +70,7 @@ func _process(_delta: float) -> void:
 		var mouse_pos: Vector2 = calc_grid_pos(get_global_mouse_position())
 		icon.position = mouse_pos
 	
-	if done_spawning == true and not get_tree().get_nodes_in_group("enemy"):
+	if done_spawning == true and not get_tree().get_nodes_in_group("slime"):
 		done_spawning = false
 		wave_over()
 	
@@ -227,12 +206,22 @@ func _on_user_interface_update_building_selection(tower_selection: GameC.TowerTy
 	
 	LevelState.tower_selection = null
 	
-	if selected_tower_blueprint == GameC.TowerType.NONE:
+	if selected_tower_blueprint != tower_selection:
 		selected_tower_blueprint = tower_selection
 	else:
 		selected_tower_blueprint = GameC.TowerType.NONE
+	
+	#if selected_tower_blueprint == GameC.TowerType.NONE:
+		#selected_tower_blueprint = tower_selection
+	#else:
+		#selected_tower_blueprint = GameC.TowerType.NONE
 
 func _on_user_interface_wave_start() -> void:
+	if LevelState.wave_active:
+		return
+	if LevelState.level_won or LevelState.level_lost:
+		return
+	
 	LevelState.wave_active = true
 	spawner.start_wave()
 
@@ -253,9 +242,10 @@ func _on_upgrade_tower() -> void:
 	
 	var t_type: GameC.TowerType = LevelState.tower_selection.tower_type
 	var t_lvl: int = LevelState.tower_selection.lvl
-	if LevelState.gold < GameC.t_data[t_type]["lvl_data"][t_lvl + 1]["upgrade_cost"]:
-		return
+	
 	if t_lvl >= GameC.t_data[t_type]["lvl_data"].size():
+		return
+	if LevelState.gold < GameC.t_data[t_type]["lvl_data"][t_lvl + 1]["upgrade_cost"]:
 		return
 	
 	LevelState.gold -= GameC.t_data[t_type]["lvl_data"][t_lvl + 1]["upgrade_cost"]

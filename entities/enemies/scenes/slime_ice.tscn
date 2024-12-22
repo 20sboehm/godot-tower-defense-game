@@ -1,13 +1,14 @@
-[gd_scene load_steps=11 format=3 uid="uid://ctav7tu6nf7yq"]
+[gd_scene load_steps=12 format=3 uid="uid://ctav7tu6nf7yq"]
 
 [ext_resource type="Script" path="res://entities/enemies/slime_ice.gd" id="1_t1v7r"]
 [ext_resource type="Texture2D" uid="uid://u602l6q8ywic" path="res://entities/enemies/slime_ice.png" id="2_gaq1w"]
+[ext_resource type="Texture2D" uid="uid://riy5xf2uuv31" path="res://entities/projectiles/heal_effect.png" id="3_thqkr"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_56yoe"]
 size = Vector2(18, 15)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_bi081"]
-radius = 80.0
+radius = 40.0
 
 [sub_resource type="Animation" id="Animation_vfn6y"]
 length = 0.001
@@ -120,6 +121,9 @@ wait_time = 0.15
 
 [node name="ZapTimer" type="Timer" parent="."]
 
+[node name="HealTime" type="Timer" parent="."]
+one_shot = true
+
 [node name="HealthBar" type="ProgressBar" parent="."]
 offset_left = -9.0
 offset_top = -11.0
@@ -131,3 +135,15 @@ max_value = 3.0
 step = 1.0
 value = 2.0
 show_percentage = false
+
+[node name="HealParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -3)
+emitting = false
+amount = 4
+texture = ExtResource("3_thqkr")
+emission_shape = 1
+emission_sphere_radius = 8.0
+direction = Vector2(0, -1)
+gravity = Vector2(0, 0)
+initial_velocity_min = 10.0
+initial_velocity_max = 10.0

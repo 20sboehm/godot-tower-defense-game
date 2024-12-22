@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 	
 	var targets: Array[Node2D] = tower_targeter.get_overlapping_bodies()
 	targets = targets.filter(
-		func(target: Node2D) -> bool: return target.is_in_group("tower") and not target.is_iced
+		func(target: Node2D) -> bool: return target.is_in_group("tower") and not target.is_iced and not target.ice_immune
 	)
 	if not targets:
 		return

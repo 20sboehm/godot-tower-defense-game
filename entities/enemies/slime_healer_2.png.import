@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://baf86jxpoe8"
-path="res://.godot/imported/tower_zap_2.png-5ad359e81e9be8b6b9902f82ba377151.ctex"
+uid="uid://bn0lgpx7ju7bo"
+path="res://.godot/imported/slime_healer_2.png-eb3f8a0c95c69521c2a5d64005e8be92.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://entities/towers/tower_zap_2.png"
-dest_files=["res://.godot/imported/tower_zap_2.png-5ad359e81e9be8b6b9902f82ba377151.ctex"]
+source_file="res://entities/enemies/slime_healer_2.png"
+dest_files=["res://.godot/imported/slime_healer_2.png-eb3f8a0c95c69521c2a5d64005e8be92.ctex"]
 
 [params]
 

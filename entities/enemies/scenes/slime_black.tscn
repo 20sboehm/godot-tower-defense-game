@@ -1,0 +1,135 @@
+[gd_scene load_steps=11 format=3 uid="uid://bljct8rjlsepy"]
+
+[ext_resource type="Script" path="res://entities/enemies/scenes/slime_black.gd" id="1_0xfyh"]
+[ext_resource type="Texture2D" uid="uid://bc1w5uopc5mlm" path="res://entities/enemies/slime_black.png" id="1_bt5pp"]
+[ext_resource type="Texture2D" uid="uid://riy5xf2uuv31" path="res://entities/projectiles/heal_effect.png" id="3_2gx3y"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1d4ni"]
+size = Vector2(12, 9)
+
+[sub_resource type="Animation" id="Animation_e72ck"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="Animation" id="Animation_ke7ns"]
+resource_name = "default"
+length = 0.6
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [0, 1]
+}
+
+[sub_resource type="Animation" id="Animation_xr7kl"]
+resource_name = "die"
+length = 0.4
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [4, 5, 6, 7]
+}
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.4),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"die"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_k5cb0"]
+_data = {
+"RESET": SubResource("Animation_e72ck"),
+"default": SubResource("Animation_ke7ns"),
+"die": SubResource("Animation_xr7kl")
+}
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_l62m4"]
+bg_color = Color(0.125911, 0.125911, 0.125911, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mym6r"]
+bg_color = Color(0.81502, 3.58574e-06, 7.70092e-07, 1)
+
+[node name="BlackSlime" type="PathFollow2D"]
+script = ExtResource("1_0xfyh")
+
+[node name="Hitbox" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+position = Vector2(0, 0.5)
+shape = SubResource("RectangleShape2D_1d4ni")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("1_bt5pp")
+hframes = 4
+vframes = 2
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+"": SubResource("AnimationLibrary_k5cb0")
+}
+autoplay = "default"
+
+[node name="FlashTimer" type="Timer" parent="."]
+wait_time = 0.15
+
+[node name="ZapTimer" type="Timer" parent="."]
+
+[node name="HealTime" type="Timer" parent="."]
+one_shot = true
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+offset_left = -8.0
+offset_top = -10.0
+offset_right = 8.0
+offset_bottom = -8.0
+theme_override_styles/background = SubResource("StyleBoxFlat_l62m4")
+theme_override_styles/fill = SubResource("StyleBoxFlat_mym6r")
+max_value = 3.0
+step = 1.0
+value = 2.0
+show_percentage = false
+
+[node name="HealParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -3)
+emitting = false
+amount = 4
+texture = ExtResource("3_2gx3y")
+emission_shape = 1
+emission_sphere_radius = 8.0
+direction = Vector2(0, -1)
+gravity = Vector2(0, 0)
+initial_velocity_min = 10.0
+initial_velocity_max = 10.0

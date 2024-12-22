@@ -1,7 +1,8 @@
-[gd_scene load_steps=10 format=3 uid="uid://c3ys6w1vmr7bf"]
+[gd_scene load_steps=11 format=3 uid="uid://c3ys6w1vmr7bf"]
 
 [ext_resource type="Script" path="res://entities/enemies/slime_blue.gd" id="1_qbdnn"]
 [ext_resource type="Texture2D" uid="uid://bguit2uupqj5i" path="res://entities/enemies/slime_blue.png" id="2_gnpgn"]
+[ext_resource type="Texture2D" uid="uid://riy5xf2uuv31" path="res://entities/projectiles/heal_effect.png" id="3_0cqbw"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_a0xde"]
 size = Vector2(16, 13)
@@ -108,6 +109,9 @@ wait_time = 0.15
 
 [node name="ZapTimer" type="Timer" parent="."]
 
+[node name="HealTime" type="Timer" parent="."]
+one_shot = true
+
 [node name="HealthBar" type="ProgressBar" parent="."]
 offset_left = -8.0
 offset_top = -10.0
@@ -119,3 +123,15 @@ max_value = 3.0
 step = 1.0
 value = 2.0
 show_percentage = false
+
+[node name="HealParticles" type="CPUParticles2D" parent="."]
+position = Vector2(0, -3)
+emitting = false
+amount = 4
+texture = ExtResource("3_0cqbw")
+emission_shape = 1
+emission_sphere_radius = 8.0
+direction = Vector2(0, -1)
+gravity = Vector2(0, 0)
+initial_velocity_min = 10.0
+initial_velocity_max = 10.0

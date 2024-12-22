@@ -28,8 +28,8 @@ offset_bottom = 40.0
 layout_mode = 0
 offset_left = 16.0
 offset_top = 16.0
-offset_right = 256.0
-offset_bottom = 512.0
+offset_right = 288.0
+offset_bottom = 608.0
 
 [node name="GoldLabel" type="Label" parent="Sidebar"]
 unique_name_in_owner = true
@@ -64,9 +64,10 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
 offset_top = 120.0
-offset_right = 232.0
+offset_right = 264.0
 offset_bottom = 202.0
-text = "Archer Tower
+focus_mode = 0
+text = "Archer Tower (A)
 0g"
 
 [node name="FireballTowerButton" type="Button" parent="Sidebar/BuildTowerButtons"]
@@ -74,9 +75,10 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
 offset_top = 216.0
-offset_right = 232.0
+offset_right = 264.0
 offset_bottom = 298.0
-text = "Fireball Tower
+focus_mode = 0
+text = "Fireball Tower (F)
 0g"
 
 [node name="ZapTowerButton" type="Button" parent="Sidebar/BuildTowerButtons"]
@@ -84,9 +86,10 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
 offset_top = 312.0
-offset_right = 232.0
+offset_right = 264.0
 offset_bottom = 394.0
-text = "Zap Tower
+focus_mode = 0
+text = "Zap Tower (Z)
 0g"
 
 [node name="BeamTowerButton" type="Button" parent="Sidebar/BuildTowerButtons"]
@@ -94,9 +97,20 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
 offset_top = 408.0
-offset_right = 232.0
+offset_right = 264.0
 offset_bottom = 490.0
-text = "Beam Tower
+focus_mode = 0
+text = "Beam Tower (B)
+0g"
+
+[node name="OvenTowerButton" type="Button" parent="Sidebar/BuildTowerButtons"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 504.0
+offset_right = 264.0
+offset_bottom = 586.0
+focus_mode = 0
+text = "Oven Tower (O)
 0g"
 
 [node name="GameSpeed" type="Panel" parent="."]
@@ -126,16 +140,18 @@ offset_left = 16.0
 offset_top = 64.0
 offset_right = 72.0
 offset_bottom = 110.0
-text = "1x"
+focus_mode = 0
+text = "1x (1)"
 
 [node name="GameSpeedTwoButton" type="Button" parent="GameSpeed"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 80.0
+offset_left = 112.0
 offset_top = 64.0
-offset_right = 136.0
+offset_right = 196.0
 offset_bottom = 110.0
-text = "2x"
+focus_mode = 0
+text = "2x (2)"
 
 [node name="WinPanel" type="Panel" parent="."]
 layout_mode = 1
@@ -178,11 +194,12 @@ vertical_alignment = 1
 layout_mode = 0
 offset_top = 144.0
 offset_right = 512.0
-offset_bottom = 180.0
+offset_bottom = 224.0
 theme = ExtResource("1_5pwwh")
-text = "Next level unlocked"
+text = "Spend research points to unlock permanent upgrades"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 2
 
 [node name="WinBack" type="Button" parent="WinPanel"]
 unique_name_in_owner = true
@@ -191,6 +208,7 @@ offset_left = 64.0
 offset_top = 240.0
 offset_right = 448.0
 offset_bottom = 304.0
+focus_mode = 0
 theme = ExtResource("1_5pwwh")
 text = "Back to command center"
 
@@ -235,7 +253,7 @@ vertical_alignment = 1
 layout_mode = 0
 offset_top = 144.0
 offset_right = 512.0
-offset_bottom = 219.0
+offset_bottom = 224.0
 text = "Spend research points to unlock permanent upgrades"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -248,6 +266,7 @@ offset_left = 64.0
 offset_top = 240.0
 offset_right = 448.0
 offset_bottom = 304.0
+focus_mode = 0
 text = "Back to command center"
 
 [node name="RightSide" type="Control" parent="."]
@@ -259,7 +278,7 @@ anchors_preset = 0
 layout_mode = 0
 offset_left = 16.0
 offset_top = 16.0
-offset_right = 368.0
+offset_right = 384.0
 offset_bottom = 128.0
 
 [node name="StartWaveButton" type="Button" parent="RightSide/Wave"]
@@ -269,6 +288,7 @@ offset_left = 32.0
 offset_top = 16.0
 offset_right = 320.0
 offset_bottom = 64.0
+focus_mode = 0
 text = "Wave 99 In Progress"
 
 [node name="WaveLabel" type="Label" parent="RightSide/Wave"]
@@ -287,7 +307,7 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 16.0
 offset_top = 144.0
-offset_right = 368.0
+offset_right = 384.0
 offset_bottom = 408.0
 
 [node name="WaveInfoHeader" type="Label" parent="RightSide/WaveInfoPanel"]
@@ -327,7 +347,7 @@ unique_name_in_owner = true
 layout_mode = 2
 offset_left = 16.0
 offset_top = 432.0
-offset_right = 368.0
+offset_right = 384.0
 offset_bottom = 928.0
 
 [node name="TowerType" type="Label" parent="RightSide/TowerInfoPanel"]
@@ -356,11 +376,12 @@ vertical_alignment = 1
 [node name="UpgradeButton" type="Button" parent="RightSide/TowerInfoPanel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 184.0
+offset_left = 192.0
 offset_top = 112.0
-offset_right = 336.0
+offset_right = 352.0
 offset_bottom = 200.0
-text = "Upgrade
+focus_mode = 0
+text = "Upgrade (U)
 0g"
 
 [node name="SellButton" type="Button" parent="RightSide/TowerInfoPanel"]
@@ -368,8 +389,9 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 16.0
 offset_top = 112.0
-offset_right = 168.0
+offset_right = 176.0
 offset_bottom = 200.0
+focus_mode = 0
 text = "Sell
 0g"
 
@@ -492,6 +514,7 @@ offset_left = 176.0
 offset_top = 80.0
 offset_right = 336.0
 offset_bottom = 144.0
+focus_mode = 0
 text = "Unpause"
 
 [node name="QuitLevelButton" type="Button" parent="PausePanel"]
@@ -501,4 +524,5 @@ offset_left = 176.0
 offset_top = 160.0
 offset_right = 336.0
 offset_bottom = 224.0
+focus_mode = 0
 text = "Quit level"

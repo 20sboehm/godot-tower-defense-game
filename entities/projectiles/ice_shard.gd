@@ -27,7 +27,7 @@ func _process(delta: float) -> void:
 	position += velocity * speed * delta
 
 func _body_entered(body: Node2D) -> void:
-	if body.is_in_group("tower") and not body.is_iced:
+	if body.is_in_group("tower") and not body.is_iced and not body.ice_immune:
 		body.set_iced()
 		exploded = true
 		anim.play("die")

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbejvtnptl7yp"
-path="res://.godot/imported/tower_fireball_2.png-0f0becc34e0c695ee067f03e50ad8f5f.ctex"
+uid="uid://bc1w5uopc5mlm"
+path="res://.godot/imported/slime_black.png-434878283ef837f02fc5fd0eb37b747a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://entities/towers/tower_fireball_2.png"
-dest_files=["res://.godot/imported/tower_fireball_2.png-0f0becc34e0c695ee067f03e50ad8f5f.ctex"]
+source_file="res://entities/enemies/slime_black.png"
+dest_files=["res://.godot/imported/slime_black.png-434878283ef837f02fc5fd0eb37b747a.ctex"]
 
 [params]
 
