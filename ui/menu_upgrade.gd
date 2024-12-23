@@ -13,10 +13,17 @@ extends Control
 @onready var wave_clear_award_next: Label = %WaveClearAwardNext
 @onready var wave_clear_award_upgrade: Button = %WaveClearAwardUpgrade
 
+@onready var enemy_kill_award_title: Label = %EnemyKillAwardTitle
+@onready var enemy_kill_award_current: Label = %EnemyKillAwardCurrent
+@onready var enemy_kill_award_next: Label = %EnemyKillAwardNext
+@onready var enemy_kill_award_upgrade: Button = %EnemyKillAwardUpgrade
+
+
 func _ready() -> void:
 	back.button_down.connect(_on_back_button_down)
 	start_gold_upgrade.button_down.connect(_on_start_gold_upgrade_button_down)
 	wave_clear_award_upgrade.button_down.connect(_on_wave_clear_upgrade_button_down)
+	enemy_kill_award_upgrade.button_down.connect(_on_enemy_kill_upgrade_button_down)
 
 func _process(_delta: float) -> void:
 	set_starting_gold_state()
@@ -25,15 +32,17 @@ func set_starting_gold_state() -> void:
 	research_points.text = "RP: " + str(GameState.rp)
 	
 	set_update_button_state(GameC.upgrade_data[GameC.Upgrade.START_GOLD], GameState.start_gold_lvl,
-		start_gold_title, start_gold_current, start_gold_next, start_gold_upgrade)
+		start_gold_title, start_gold_current, start_gold_next, start_gold_upgrade, "")
 	set_update_button_state(GameC.upgrade_data[GameC.Upgrade.WAVE_CLEAR_AWARD], GameState.wave_clear_award_lvl,
-		wave_clear_award_title, wave_clear_award_current, wave_clear_award_next, wave_clear_award_upgrade)
+		wave_clear_award_title, wave_clear_award_current, wave_clear_award_next, wave_clear_award_upgrade, "")
+	set_update_button_state(GameC.upgrade_data[GameC.Upgrade.ENEMY_KILL_AWARD_MULTIPLIER], GameState.enemy_kill_award_mult_lvl,
+		enemy_kill_award_title, enemy_kill_award_current, enemy_kill_award_next, enemy_kill_award_upgrade, "x")
 
 func set_update_button_state(upgrade_data: Dictionary, lvl: int, \
-	title: Label, current: Label, next: Label, upgrade_button: Button) -> void:
+	title: Label, current: Label, next: Label, upgrade_button: Button, symbol: String) -> void:
 	
 	title.text = str(upgrade_data["label"]) + " (" + str(lvl) + "/" + str(upgrade_data["lvl_data"].size()) + ")"
-	current.text = "Current: " + str(upgrade_data["lvl_data"][lvl]["value"]) + " gold"
+	current.text = "Current: " + str(upgrade_data["lvl_data"][lvl]["value"]) + symbol + " gold"
 	
 	var disabled: bool = true
 	if lvl == upgrade_data["lvl_data"].size(): # Upgrade is max level
@@ -41,7 +50,7 @@ func set_update_button_state(upgrade_data: Dictionary, lvl: int, \
 		next.text = "Next: " + "NA"
 	else:
 		upgrade_button.text = "Upgrade\n" + str(upgrade_data["lvl_data"][lvl + 1]["upgrade_cost"]) + " RP"
-		next.text = "Next: " + str(upgrade_data["lvl_data"][lvl + 1]["value"]) + " gold"
+		next.text = "Next: " + str(upgrade_data["lvl_data"][lvl + 1]["value"]) + symbol + " gold"
 		
 		if GameState.rp >= upgrade_data["lvl_data"][lvl + 1]["upgrade_cost"]: # Enough RP
 			disabled = false
@@ -73,6 +82,15 @@ func _on_wave_clear_upgrade_button_down() -> void:
 		return
 	
 	GameState.wave_clear_award_lvl += 1
+
+func _on_enemy_kill_upgrade_button_down() -> void:
+	var upgrade_data: Dictionary = GameC.upgrade_data[GameC.Upgrade.ENEMY_KILL_AWARD_MULTIPLIER]
+	var lvl: int = GameState.enemy_kill_award_mult_lvl
+	
+	if not try_purchase_upgrade(upgrade_data, lvl):
+		return
+	
+	GameState.enemy_kill_award_mult_lvl += 1
 
 func _on_back_button_down() -> void:
 	get_tree().change_scene_to_file("res://ui/menu_command_center.tscn")

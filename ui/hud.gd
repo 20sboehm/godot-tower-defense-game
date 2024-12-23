@@ -22,6 +22,8 @@ var game_speed: int = 1 # Track game speed for pausing/unpausing
 @onready var game_speed_label: Label = %GameSpeedLabel
 @onready var game_speed_one_button: Button = %GameSpeedOneButton
 @onready var game_speed_two_button: Button = %GameSpeedTwoButton
+@onready var game_speed_three_button: Button = %GameSpeedThreeButton
+
 #@onready var game_speed_four_button: Button = %GameSpeedFourButton
 
 ## ----------------------
@@ -78,7 +80,7 @@ func _ready() -> void:
 	fireball_tower_button.text = "Fireball Tower (F)\n" + str(GameC.t_data[GameC.TowerType.FIREBALL]["cost"]) + "g"
 	zap_tower_button.text = "Zap Tower (Z)\n" + str(GameC.t_data[GameC.TowerType.ZAP]["cost"]) + "g"
 	beam_tower_button.text = "Beam Tower (B)\n" + str(GameC.t_data[GameC.TowerType.BEAM]["cost"]) + "g"
-	oven_tower_button.text = "Oven Tower (O)\n" + str(GameC.t_data[GameC.TowerType.OVEN]["cost"]) + "g"
+	oven_tower_button.text = "Oven (O)\n" + str(GameC.t_data[GameC.TowerType.OVEN]["cost"]) + "g"
 	
 	win_panel.visible = false
 	loss_panel.visible = false
@@ -108,16 +110,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			SignalBus.upgrade_tower.emit()
 		elif event.keycode == KEY_ENTER:
 			SignalBus.wave_start.emit()
-		elif event.keycode == KEY_1:
+		elif event.keycode == KEY_1 or event.keycode == KEY_KP_1:
 			game_speed = 1
 			if LevelState.paused:
 				return
 			Engine.time_scale = 1
-		elif event.keycode == KEY_2:
+		elif event.keycode == KEY_2 or event.keycode == KEY_KP_2:
 			game_speed = 2
 			if LevelState.paused:
 				return
 			Engine.time_scale = 2
+		elif event.keycode == KEY_3 or event.keycode == KEY_KP_3:
+			game_speed = 3
+			if LevelState.paused:
+				return
+			Engine.time_scale = 3
 
 func _process(_delta: float) -> void:
 	fps_label.text = str(Engine.get_frames_per_second()) + " FPS"
@@ -162,6 +169,7 @@ func connect_signals() -> void:
 	start_wave_button.button_down.connect(_on_start_wave_button_down)
 	game_speed_one_button.button_down.connect(_on_game_speed_one_button_down)
 	game_speed_two_button.button_down.connect(_on_game_speed_two_button_down)
+	game_speed_three_button.button_down.connect(_on_game_speed_three_button_down)
 	#game_speed_four_button.button_down.connect(_on_game_speed_four_button_down)
 	upgrade_button.button_down.connect(_on_upgrade_button_down)
 	sell_button.button_down.connect(_on_sell_button_down)
@@ -299,6 +307,8 @@ func _on_beam_tower_button_down() -> void:
 func _on_oven_tower_button_down() -> void:
 	SignalBus.update_building_selection.emit(GameC.TowerType.OVEN)
 
+# TODO: make this one signal with a game speed parameter
+
 func _on_game_speed_one_button_down() -> void:
 	game_speed = 1
 	if LevelState.paused:
@@ -310,6 +320,12 @@ func _on_game_speed_two_button_down() -> void:
 	if LevelState.paused:
 		return
 	Engine.time_scale = 2
+
+func _on_game_speed_three_button_down() -> void:
+	game_speed = 3
+	if LevelState.paused:
+		return
+	Engine.time_scale = 3
 
 #func _on_game_speed_four_button_down() -> void:
 	#game_speed = 4

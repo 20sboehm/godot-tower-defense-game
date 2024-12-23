@@ -12,7 +12,8 @@ var selected_tower_blueprint: GameC.TowerType = GameC.TowerType.NONE:
 		LevelState.is_building = true
 		icon.set_texture(load(GameC.tower_sprite_dirs[new_selection]))
 		icon.position = get_global_mouse_position()
-		add_child(icon)
+		if icon.get_parent() == null:
+			add_child(icon)
 
 var icon: Sprite2D
 var game: Node2D
@@ -135,6 +136,7 @@ func wave_over() -> void:
 		LevelState.wave += 1
 
 func level_over() -> void:
+	Engine.time_scale = 1
 	LevelState.level_won = true
 	GameState.rp += LevelState.earned_rp
 	GameState.save_game()
@@ -233,7 +235,10 @@ func _on_tower_clicked(tower_clicked: Tower) -> void:
 	LevelState.tower_selection = tower_clicked
 
 func _on_enemy_killed(enemy: GameC.EnemyType) -> void:
-	LevelState.gold += GameC.e_data[enemy]["gold_award"]
+	var kam_upgrade_data: Dictionary = GameC.upgrade_data[GameC.Upgrade.ENEMY_KILL_AWARD_MULTIPLIER]
+	var kill_award_mult: float = kam_upgrade_data["lvl_data"][GameState.enemy_kill_award_mult_lvl]["value"]
+	
+	LevelState.gold += GameC.e_data[enemy]["gold_award"] * kill_award_mult
 	LevelState.earned_rp += GameC.e_data[enemy]["rp_award"]
 
 func _on_upgrade_tower() -> void:

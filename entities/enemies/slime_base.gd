@@ -76,6 +76,7 @@ func _on_zap_timer_timeout() -> void:
 
 func _on_area_entered(_area: Area2D) -> void:
 	if _area.is_in_group("tree"):
+		print(tower_damage)
 		_area.take_damage(tower_damage)
 		queue_free()
 

@@ -66,6 +66,7 @@ offset_left = 24.0
 offset_top = 120.0
 offset_right = 264.0
 offset_bottom = 202.0
+tooltip_text = "Shoots arrows."
 focus_mode = 0
 text = "Archer Tower (A)
 0g"
@@ -77,6 +78,7 @@ offset_left = 24.0
 offset_top = 216.0
 offset_right = 264.0
 offset_bottom = 298.0
+tooltip_text = "Shoots fireballs."
 focus_mode = 0
 text = "Fireball Tower (F)
 0g"
@@ -88,6 +90,7 @@ offset_left = 24.0
 offset_top = 312.0
 offset_right = 264.0
 offset_bottom = 394.0
+tooltip_text = "Zaps enemies, dealing damage and stunning them for a short time."
 focus_mode = 0
 text = "Zap Tower (Z)
 0g"
@@ -99,16 +102,19 @@ offset_left = 24.0
 offset_top = 408.0
 offset_right = 264.0
 offset_bottom = 490.0
+tooltip_text = "Rapid damage against a single target."
 focus_mode = 0
 text = "Beam Tower (B)
 0g"
 
 [node name="OvenTowerButton" type="Button" parent="Sidebar/BuildTowerButtons"]
 unique_name_in_owner = true
+layout_mode = 0
 offset_left = 24.0
 offset_top = 504.0
 offset_right = 264.0
 offset_bottom = 586.0
+tooltip_text = "Disperses heat waves which speed up nearby towers (50%) for a short time. Removes ice from towers."
 focus_mode = 0
 text = "Oven Tower (O)
 0g"
@@ -120,7 +126,7 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
 offset_top = -136.0
-offset_right = 256.0
+offset_right = 320.0
 offset_bottom = -8.0
 grow_vertical = 0
 
@@ -152,6 +158,15 @@ offset_right = 196.0
 offset_bottom = 110.0
 focus_mode = 0
 text = "2x (2)"
+
+[node name="GameSpeedThreeButton" type="Button" parent="GameSpeed"]
+unique_name_in_owner = true
+offset_left = 208.0
+offset_top = 64.0
+offset_right = 292.0
+offset_bottom = 110.0
+focus_mode = 0
+text = "3x (3)"
 
 [node name="WinPanel" type="Panel" parent="."]
 layout_mode = 1

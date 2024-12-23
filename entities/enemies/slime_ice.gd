@@ -1,10 +1,15 @@
 extends SlimeBase
 
-var attack_ready: bool = true
+var attack_ready: bool = true:
+	set(val):
+		attack_ready = val
+		if not val:
+			atk_cooldown_progress = 0
+var atk_cooldown: float = 5.0 # Attack cooldown
+var atk_cooldown_progress: float = 0
 
 @onready var health_bar: ProgressBar = $HealthBar
 @onready var tower_targeter: Area2D = %TowerTargeter
-@onready var attack_timer: Timer = %AttackTimer
 
 func _init() -> void:
 	set_inspector_properties()
@@ -14,10 +19,10 @@ func _ready() -> void:
 	initialize_enemy()
 	health_bar.max_value = max_health
 	health_bar.value = health
-	
-	attack_timer.timeout.connect(_on_attack_timer_timeout)
 
 func _process(delta: float) -> void:
+	handle_attack_cooldown(delta)
+	
 	health_bar.value = health
 	if health == max_health:
 		health_bar.visible = false
@@ -53,7 +58,17 @@ func _process(delta: float) -> void:
 	get_parent().add_child(new_ice_shard)
 	
 	attack_ready = false
-	attack_timer.start()
+
+func handle_attack_cooldown(delta: float) -> void:
+	if attack_ready or is_zapped:
+		return
+	
+	var progress_scalar: float = 1
+	
+	if atk_cooldown_progress < atk_cooldown:
+		atk_cooldown_progress += progress_scalar * delta
+	else:
+		attack_ready = true
 
 func get_closest_target(pos: Vector2, targets: Array[Node2D]) -> Node2D:
 	var min_distance: float = 9999
@@ -70,6 +85,3 @@ func get_angle_to_closest_target(closest_target: Node2D) -> float:
 	var angle_in_rads: float = global_position.angle_to_point(enemy_position)
 	
 	return angle_in_rads
-
-func _on_attack_timer_timeout() -> void:
-	attack_ready = true

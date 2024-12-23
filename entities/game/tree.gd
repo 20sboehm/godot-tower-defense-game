@@ -24,6 +24,7 @@ func take_damage(dmg: int) -> void:
 		queue_free()
 
 func level_over() -> void:
+	Engine.time_scale = 1
 	LevelState.level_lost = true
 	var enemies: Array[Node] = get_tree().get_nodes_in_group("slime")
 	for i in range(enemies.size()):

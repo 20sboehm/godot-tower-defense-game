@@ -9,11 +9,12 @@ var attack_ready: bool = false:
 			atk_cooldown_progress = 0
 var is_iced: bool = false
 var is_warm: bool = false
+var ice_immune: bool = false
+var warm_immune: bool = false
 var tower_type: GameC.TowerType
 var tower_range: float
 var atk_cooldown: float # Attack cooldown
 var atk_cooldown_progress: float = 0
-var ice_immune: bool = false
 
 @onready var targeter: Area2D = $Targeter
 @onready var ice_timer: Timer = $IceTimer
@@ -44,13 +45,11 @@ func handle_attack_cooldown(delta: float) -> void:
 	if attack_ready:
 		return
 	
-	#var progress_scalar: float = 0.5 if is_iced else 1.0
-	
 	var progress_scalar: float = 1
 	if is_iced:
 		progress_scalar = 0.5
 	elif is_warm:
-		progress_scalar = 1.2
+		progress_scalar = 1.5
 	
 	if atk_cooldown_progress < atk_cooldown:
 		atk_cooldown_progress += progress_scalar * delta
@@ -92,13 +91,14 @@ func set_iced() -> void:
 	ice_timer.start()
 
 func set_warm() -> void:
-	if is_warm:
+	if is_warm or warm_immune:
 		return
 	
 	is_iced = false
 	ice_timer.stop()
 	is_warm = true
-	modulate = Color(1.5, 1.0, 1.0)
+	#modulate = Color(1.5, 1.0, 1.0)
+	modulate = Color(1.0, 1.0, 1.0)
 	cooldown_indicator.tint_progress = Color("#EE3D0B")
 	warm_timer.start()
 
