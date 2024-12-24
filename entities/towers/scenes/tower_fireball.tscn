@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://bo28aljawejki" path="res://entities/projectiles/dot.png" id="4_xlvoe"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_p7gc7"]
-size = Vector2(20, 28)
+size = Vector2(24, 28)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_lk2uo"]
 resource_local_to_scene = true
@@ -21,7 +21,6 @@ texture = ExtResource("2_2tryt")
 hframes = 5
 
 [node name="ClickBoxCollision" type="CollisionShape2D" parent="."]
-visible = false
 position = Vector2(0, 1)
 shape = SubResource("RectangleShape2D_p7gc7")
 
@@ -29,7 +28,6 @@ shape = SubResource("RectangleShape2D_p7gc7")
 position = Vector2(0, -10)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Targeter"]
-visible = false
 position = Vector2(0, 10)
 shape = SubResource("CircleShape2D_lk2uo")
 

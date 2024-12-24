@@ -24,7 +24,7 @@ var done_spawning: bool = false
 
 func _ready() -> void:
 	#debug_calc_gold_at_each_wave()
-	debug_calc_total_slime_hp_of_each_wave()
+	#debug_calc_total_slime_hp_of_each_wave()
 	
 	connect_signals()
 	
@@ -137,6 +137,8 @@ func wave_over() -> void:
 
 func level_over() -> void:
 	Engine.time_scale = 1
+	if LevelState.level == 1:
+		GameState.level_2_unlocked = true
 	LevelState.level_won = true
 	GameState.rp += LevelState.earned_rp
 	GameState.save_game()

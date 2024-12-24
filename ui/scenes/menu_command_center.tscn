@@ -76,12 +76,21 @@ offset_bottom = -23.0
 theme_override_font_sizes/font_size = 54
 text = "Upgrades"
 
-[node name="MainMenu" type="Button" parent="Menu"]
+[node name="Towers" type="Button" parent="Menu"]
 unique_name_in_owner = true
-layout_mode = 0
 offset_left = -172.0
 offset_top = 8.0
 offset_right = 212.0
 offset_bottom = 105.0
+theme_override_font_sizes/font_size = 54
+text = "Towers"
+
+[node name="MainMenu" type="Button" parent="Menu"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -172.0
+offset_top = 136.0
+offset_right = 212.0
+offset_bottom = 233.0
 theme_override_font_sizes/font_size = 54
 text = "Main Menu"

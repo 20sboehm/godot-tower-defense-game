@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3 uid="uid://dxrdybr1h6jc6"]
 
-[ext_resource type="Theme" uid="uid://bcrd7oeovct3u" path="res://assets/styles/main_theme.tres" id="1_04d3m"]
-[ext_resource type="Script" path="res://ui/menu_upgrade.gd" id="1_e4fx8"]
+[ext_resource type="Theme" uid="uid://bcrd7oeovct3u" path="res://assets/styles/main_theme.tres" id="1_ou3np"]
+[ext_resource type="Script" path="res://ui/menu_upgrade.gd" id="2_bu7br"]
 
 [node name="UpgradeMenu" type="Control"]
 layout_mode = 3
@@ -10,8 +10,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("1_04d3m")
-script = ExtResource("1_e4fx8")
+theme = ExtResource("1_ou3np")
+script = ExtResource("2_bu7br")
 
 [node name="BackgroundColor" type="ColorRect" parent="."]
 layout_mode = 1
@@ -158,6 +158,7 @@ text = "Upgrade
 10 RP"
 
 [node name="EnemyKillAward" type="Panel" parent="Menu"]
+layout_mode = 0
 offset_left = -380.0
 offset_top = 24.0
 offset_right = 4.0
@@ -197,6 +198,56 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="EnemyKillAwardUpgrade" type="Button" parent="Menu/EnemyKillAward"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 64.0
+offset_top = 160.0
+offset_right = 320.0
+offset_bottom = 242.0
+text = "Upgrade
+10 RP"
+
+[node name="CastleHealth" type="Panel" parent="Menu"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 24.0
+offset_right = 420.0
+offset_bottom = 280.0
+
+[node name="CastleHealthTitle" type="Label" parent="Menu/CastleHealth"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 368.0
+offset_bottom = 52.0
+text = "Enemy Kill Award (1/10)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CastleHealthCurrent" type="Label" parent="Menu/CastleHealth"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 64.0
+offset_right = 368.0
+offset_bottom = 100.0
+text = "Current: 1.0x gold"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CastleHealthNext" type="Label" parent="Menu/CastleHealth"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 112.0
+offset_right = 368.0
+offset_bottom = 148.0
+text = "Next: 1.1x gold"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CastleHealthUpgrade" type="Button" parent="Menu/CastleHealth"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 64.0

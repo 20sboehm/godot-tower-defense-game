@@ -24,8 +24,6 @@ var game_speed: int = 1 # Track game speed for pausing/unpausing
 @onready var game_speed_two_button: Button = %GameSpeedTwoButton
 @onready var game_speed_three_button: Button = %GameSpeedThreeButton
 
-#@onready var game_speed_four_button: Button = %GameSpeedFourButton
-
 ## ----------------------
 ## ------- CENTER -------
 ## ----------------------
@@ -74,13 +72,6 @@ var game_speed: int = 1 # Track game speed for pausing/unpausing
 
 func _ready() -> void:
 	connect_signals()
-	
-	# TODO make this dynamic?
-	archer_tower_button.text = "Archer Tower (A)\n" + str(GameC.t_data[GameC.TowerType.ARCHER]["cost"]) + "g"
-	fireball_tower_button.text = "Fireball Tower (F)\n" + str(GameC.t_data[GameC.TowerType.FIREBALL]["cost"]) + "g"
-	zap_tower_button.text = "Zap Tower (Z)\n" + str(GameC.t_data[GameC.TowerType.ZAP]["cost"]) + "g"
-	beam_tower_button.text = "Beam Tower (B)\n" + str(GameC.t_data[GameC.TowerType.BEAM]["cost"]) + "g"
-	oven_tower_button.text = "Oven (O)\n" + str(GameC.t_data[GameC.TowerType.OVEN]["cost"]) + "g"
 	
 	win_panel.visible = false
 	loss_panel.visible = false
@@ -132,6 +123,7 @@ func _process(_delta: float) -> void:
 	wave_label.text = "Wave " + str(LevelState.wave) + "/" + str(GameC.level_wave_data[LevelState.level].size())
 	gold_label.text = "Gold (g): " + str(LevelState.gold)
 	earned_rp.text = "Earned RP: " + str(LevelState.earned_rp)
+	quit_level_button.text = "Quit Level\n" + "(+" + str(LevelState.earned_rp) + " RP)"
 	game_speed_label.text = "Game Speed: " + str(game_speed) + "x"
 	
 	if LevelState.wave_active:
@@ -143,14 +135,12 @@ func _process(_delta: float) -> void:
 	else:
 		start_wave_button.disabled = false
 		start_wave_button.text = "Start Wave " + str(LevelState.wave) + " (Enter)"
-	
-	
-	# set the different tower types up top or something like that and run this for every tower button?
-	set_button_state(archer_tower_button, LevelState.gold < GameC.t_data[GameC.TowerType.ARCHER]["cost"])
-	set_button_state(fireball_tower_button, LevelState.gold < GameC.t_data[GameC.TowerType.FIREBALL]["cost"])
-	set_button_state(zap_tower_button, LevelState.gold < GameC.t_data[GameC.TowerType.ZAP]["cost"])
-	set_button_state(beam_tower_button, LevelState.gold < GameC.t_data[GameC.TowerType.BEAM]["cost"])
-	set_button_state(oven_tower_button, LevelState.gold < GameC.t_data[GameC.TowerType.OVEN]["cost"])
+
+	set_button_state(archer_tower_button, GameC.TowerType.ARCHER, "Archer Tower (A)", true)
+	set_button_state(fireball_tower_button, GameC.TowerType.FIREBALL, "Fireball Tower (F)", GameState.fireball_tower_unlocked)
+	set_button_state(zap_tower_button, GameC.TowerType.ZAP, "Zap Tower (Z)", GameState.zap_tower_unlocked)
+	set_button_state(beam_tower_button, GameC.TowerType.BEAM, "Beam Tower (B)", GameState.beam_tower_unlocked)
+	set_button_state(oven_tower_button, GameC.TowerType.OVEN, "Oven Tower (O)", GameState.oven_tower_unlocked)
 	
 	set_upgrade_panel_state()
 	
@@ -170,7 +160,6 @@ func connect_signals() -> void:
 	game_speed_one_button.button_down.connect(_on_game_speed_one_button_down)
 	game_speed_two_button.button_down.connect(_on_game_speed_two_button_down)
 	game_speed_three_button.button_down.connect(_on_game_speed_three_button_down)
-	#game_speed_four_button.button_down.connect(_on_game_speed_four_button_down)
 	upgrade_button.button_down.connect(_on_upgrade_button_down)
 	sell_button.button_down.connect(_on_sell_button_down)
 	archer_tower_button.button_down.connect(_on_archer_tower_button_down)
@@ -183,18 +172,14 @@ func connect_signals() -> void:
 	unpause_button.button_down.connect(_on_unpause_button_down)
 	quit_level_button.button_down.connect(_on_quit_level_button_down)
 
-func set_button_state(button: Button, disabledCondition: bool, disabledText: String = "",
-						enabledText: String = "") -> void:
-	if disabledCondition:
-		button.disabled = true
-		if disabledText:
-			button.text = disabledText
+func set_button_state(button: Button, t_type: GameC.TowerType, text: String, unlocked_condition: bool) -> void:
+	if unlocked_condition:
+		button.text = text + "\n" + str(GameC.t_data[t_type]["cost"]) + "g"
+		button.disabled = LevelState.gold < GameC.t_data[t_type]["cost"]
 	else:
-		button.disabled = false
-		if enabledText:
-			button.text = enabledText
+		button.disabled = true
+		button.text = "LOCKED"
 
-# TODO: you could have a boolean to tell this whether or not something has changed
 func set_wave_info_state() -> void:
 	if LevelState.level_won or LevelState.level_lost:
 		wave_enemies.text = ""
@@ -251,7 +236,7 @@ func set_upgrade_panel_state() -> void:
 			if desc_id == t_lvl + 1:
 				desc.add_theme_color_override("font_color", grey)
 	
-	# Upgrade buttonu
+	# Upgrade button
 	if t_lvl >= GameC.t_data[t_type]["lvl_data"].size():
 		upgrade_button.disabled = true
 		upgrade_button.text = "Max Level"
@@ -327,21 +312,14 @@ func _on_game_speed_three_button_down() -> void:
 		return
 	Engine.time_scale = 3
 
-#func _on_game_speed_four_button_down() -> void:
-	#game_speed = 4
-	#if LevelState.paused:
-		#return
-	#Engine.time_scale = 4
-
 func _on_back_to_command_center_button_down() -> void:
 	LevelState.paused = false
-	get_tree().change_scene_to_file("res://ui/menu_command_center.tscn")
+	get_tree().change_scene_to_file("res://ui/scenes/menu_command_center.tscn")
 
 func _on_unpause_button_down() -> void:
 	LevelState.paused = false
 	Engine.time_scale = game_speed
 
 func _on_quit_level_button_down() -> void:
-	LevelState.paused = false
-	Engine.time_scale = 1
-	get_tree().change_scene_to_file("res://ui/menu_command_center.tscn")
+	GameState.rp += LevelState.earned_rp
+	get_tree().change_scene_to_file("res://ui/scenes/menu_command_center.tscn")

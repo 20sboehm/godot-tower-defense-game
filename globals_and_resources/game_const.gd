@@ -29,6 +29,7 @@ enum Upgrade {
 	START_GOLD,
 	WAVE_CLEAR_AWARD,
 	ENEMY_KILL_AWARD_MULTIPLIER,
+	CASTLE_HEALTH,
 }
 
 var enemy_scene_dirs: Dictionary = {
@@ -75,51 +76,51 @@ var upgrade_data: Dictionary = {
 				"value": 450,
 			},
 			4: {
-				"upgrade_cost": 60,
+				"upgrade_cost": 80,
 				"value": 550,
 			},
 			5: {
-				"upgrade_cost": 100,
+				"upgrade_cost": 120,
 				"value": 700,
 			},
 			6: {
-				"upgrade_cost": 140,
+				"upgrade_cost": 180,
 				"value": 850,
 			},
 			7: {
-				"upgrade_cost": 180,
+				"upgrade_cost": 240,
 				"value": 1000,
 			},
 			8: {
-				"upgrade_cost": 250,
+				"upgrade_cost": 320,
 				"value": 1200,
 			},
 			9: {
-				"upgrade_cost": 320,
+				"upgrade_cost": 400,
 				"value": 1400,
 			},
 			10: {
-				"upgrade_cost": 400,
+				"upgrade_cost": 500,
 				"value": 1600,
 			},
 			11: {
-				"upgrade_cost": 500,
+				"upgrade_cost": 600,
 				"value": 1900,
 			},
 			12: {
-				"upgrade_cost": 600,
+				"upgrade_cost": 720,
 				"value": 2200,
 			},
 			13: {
-				"upgrade_cost": 700,
+				"upgrade_cost": 840,
 				"value": 2500,
 			},
 			14: {
-				"upgrade_cost": 800,
+				"upgrade_cost": 980,
 				"value": 2800,
 			},
 			15: {
-				"upgrade_cost": 1000,
+				"upgrade_cost": 1120,
 				"value": 3400,
 			},
 		}
@@ -140,31 +141,31 @@ var upgrade_data: Dictionary = {
 				"value": 150,
 			},
 			4: {
-				"upgrade_cost": 60,
+				"upgrade_cost": 80,
 				"value": 180,
 			},
 			5: {
-				"upgrade_cost": 100,
+				"upgrade_cost": 120,
 				"value": 220,
 			},
 			6: {
-				"upgrade_cost": 140,
+				"upgrade_cost": 180,
 				"value": 260,
 			},
 			7: {
-				"upgrade_cost": 220,
+				"upgrade_cost": 240,
 				"value": 320,
 			},
 			8: {
-				"upgrade_cost": 340,
+				"upgrade_cost": 320,
 				"value": 400,
 			},
 			9: {
-				"upgrade_cost": 520,
+				"upgrade_cost": 400,
 				"value": 500,
 			},
 			10: {
-				"upgrade_cost": 700,
+				"upgrade_cost": 500,
 				"value": 600,
 			},
 		}
@@ -181,36 +182,81 @@ var upgrade_data: Dictionary = {
 				"value": 1.1,
 			},
 			3: {
-				"upgrade_cost": 50,
+				"upgrade_cost": 40,
 				"value": 1.2,
 			},
 			4: {
-				"upgrade_cost": 100,
+				"upgrade_cost": 80,
 				"value": 1.3,
 			},
 			5: {
-				"upgrade_cost": 150,
+				"upgrade_cost": 120,
 				"value": 1.4,
 			},
 			6: {
-				"upgrade_cost": 250,
+				"upgrade_cost": 180,
 				"value": 1.6,
 			},
 			7: {
-				"upgrade_cost": 400,
+				"upgrade_cost": 240,
 				"value": 1.8,
 			},
 			8: {
-				"upgrade_cost": 600,
+				"upgrade_cost": 320,
 				"value": 2.0,
 			},
 			9: {
-				"upgrade_cost": 1000,
-				"value": 2.4,
+				"upgrade_cost": 400,
+				"value": 2.2,
 			},
 			10: {
-				"upgrade_cost": 1500,
-				"value": 2.8,
+				"upgrade_cost": 500,
+				"value": 2.4,
+			},
+		}
+	},
+	Upgrade.CASTLE_HEALTH: {
+		"label": "Tower Health",
+		"lvl_data": {
+			1: {
+				"upgrade_cost": 0,
+				"value": 20,
+			},
+			2: {
+				"upgrade_cost": 20,
+				"value": 30,
+			},
+			3: {
+				"upgrade_cost": 40,
+				"value": 40,
+			},
+			4: {
+				"upgrade_cost": 80,
+				"value": 50,
+			},
+			5: {
+				"upgrade_cost": 120,
+				"value": 60,
+			},
+			6: {
+				"upgrade_cost": 180,
+				"value": 80,
+			},
+			7: {
+				"upgrade_cost": 240,
+				"value": 100,
+			},
+			8: {
+				"upgrade_cost": 320,
+				"value": 120,
+			},
+			9: {
+				"upgrade_cost": 400,
+				"value": 150,
+			},
+			10: {
+				"upgrade_cost": 500,
+				"value": 180,
 			},
 		}
 	}
@@ -345,55 +391,65 @@ var level_wave_data: Dictionary = {
 			{
 				"enemy_type": EnemyType.BLUE_SLIME,
 				"count": 30,
-				"wait_time": 0.3
+				"wait_time": 0.25
 			},
 			{
 				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 3,
-				"wait_time": 0.3
+				"count": 4,
+				"wait_time": 0.25
 			},
 			{
 				"enemy_type": EnemyType.BLUE_SLIME,
 				"count": 30,
-				"wait_time": 0.3
+				"wait_time": 0.25
 			},
 			{
 				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 3,
-				"wait_time": 0.3
+				"count": 4,
+				"wait_time": 0.25
 			},
 			{
 				"enemy_type": EnemyType.BLUE_SLIME,
 				"count": 30,
-				"wait_time": 0.3
+				"wait_time": 0.25
 			},
 		],
 		10: [
 			{
 				"enemy_type": EnemyType.TANK_SLIME,
 				"count": 5,
-				"wait_time": 1.2
+				"wait_time": 1.0
 			},
 			{
 				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 3,
+				"count": 4,
 				"wait_time": 1.0
 			},
 			{
 				"enemy_type": EnemyType.TANK_SLIME,
 				"count": 5,
-				"wait_time": 1.2
+				"wait_time": 1.0
+			},
+			{
+				"enemy_type": EnemyType.HEALER_SLIME,
+				"count": 4,
+				"wait_time": 1.0
+			},
+			{
+				"enemy_type": EnemyType.TANK_SLIME,
+				"count": 5,
+				"wait_time": 1.0
 			},
 		],
 		11: [
 			{
 				"enemy_type": EnemyType.TANK_SLIME,
 				"count": 20,
-				"wait_time": 0.8
+				"wait_time": 0.7
 			},
 			{
 				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 3,
+				"count": 5,
 				"wait_time": 0.4
 			},
 			{
@@ -403,7 +459,7 @@ var level_wave_data: Dictionary = {
 			},
 			{
 				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 3,
+				"count": 5,
 				"wait_time": 0.4
 			},
 			{
@@ -498,9 +554,14 @@ var level_wave_data: Dictionary = {
 		],
 		8: [
 			{
-				"enemy_type": EnemyType.SLIME_BOSS_ONE,
-				"count": 60,
-				"wait_time": 3.0
+				"enemy_type": EnemyType.ICE_SLIME,
+				"count": 30,
+				"wait_time": 0.3
+			},
+			{
+				"enemy_type": EnemyType.TANK_SLIME,
+				"count": 50,
+				"wait_time": 0.3
 			},
 		],
 		9: [
@@ -530,6 +591,13 @@ var level_wave_data: Dictionary = {
 				"wait_time": 0.05
 			},
 		],
+		10: [
+			{
+				"enemy_type": EnemyType.SLIME_BOSS_ONE,
+				"count": 5,
+				"wait_time": 3.0
+			},
+		],
 	}
 }
 
@@ -552,7 +620,7 @@ var e_data: Dictionary = {
 		"rp_award": 2,
 	},
 	EnemyType.TANK_SLIME: {
-		"hp": 15,
+		"hp": 20,
 		"speed": 35,
 		"tower_damage": 5,
 		"label": "Tank Slime",
@@ -560,7 +628,7 @@ var e_data: Dictionary = {
 		"rp_award": 5,
 	},
 	EnemyType.HEALER_SLIME: {
-		"hp": 6,
+		"hp": 7,
 		"speed": 35,
 		"tower_damage": 1,
 		"label": "Healer Slime",
@@ -584,12 +652,12 @@ var e_data: Dictionary = {
 		"rp_award": 5,
 	},
 	EnemyType.SLIME_BOSS_ONE: {
-		"hp": 500,
+		"hp": 600,
 		"speed": 20,
 		"tower_damage": 100000,
 		"label": "Gelatinous Terror",
 		"gold_award": 500,
-		"rp_award": 200,
+		"rp_award": 500,
 	},
 	EnemyType.SLIME_BOSS_TWO: {
 		"hp": 2000,
@@ -605,6 +673,7 @@ var e_data: Dictionary = {
 var t_data: Dictionary = {
 	TowerType.ARCHER: {
 		"cost": 200,
+		"unlock_rp_cost": 0,
 		"label": "Archer Tower",
 		"lvl_data": {
 			1: {
@@ -612,17 +681,17 @@ var t_data: Dictionary = {
 				"upgrade_desc": "Base stats",
 				"stats": {
 					"damage": 1,
-					"atk_range": 90,
+					"atk_range": 80,
 					"atk_cooldown": 1.4,
 					"pierce": 1,
 				},
 			},
 			2: {
 				"upgrade_cost": 100,
-				"upgrade_desc": "Attack range +33%",
+				"upgrade_desc": "Attack range +40%",
 				"stats": {
 					"damage": 1,
-					"atk_range": 120,
+					"atk_range": 112,
 					"atk_cooldown": 1.4,
 					"pierce": 1,
 				},
@@ -651,6 +720,7 @@ var t_data: Dictionary = {
 	},
 	TowerType.FIREBALL: {
 		"cost": 500,
+		"unlock_rp_cost": 200,
 		"label": "Fireball Tower",
 		"lvl_data": {
 			1: {
@@ -686,6 +756,7 @@ var t_data: Dictionary = {
 	},
 	TowerType.ZAP: {
 		"cost": 350,
+		"unlock_rp_cost": 500,
 		"label": "Zap Tower",
 		"lvl_data": {
 			1: {
@@ -722,6 +793,7 @@ var t_data: Dictionary = {
 	},
 	TowerType.BEAM: {
 		"cost": 1100,
+		"unlock_rp_cost": 1000,
 		"label": "Beam Tower",
 		"lvl_data": {
 			1: {
@@ -729,7 +801,7 @@ var t_data: Dictionary = {
 				"upgrade_desc": "Base stats",
 				"stats": {
 					"damage": 1,
-					"atk_range": 80,
+					"atk_range": 70,
 					"atk_cooldown": 0.3,
 				},
 			},
@@ -738,7 +810,7 @@ var t_data: Dictionary = {
 				"upgrade_desc": "Attack delay -33%",
 				"stats": {
 					"damage": 1,
-					"atk_range": 80,
+					"atk_range": 70,
 					"atk_cooldown": 0.2,
 				},
 			},
@@ -747,7 +819,7 @@ var t_data: Dictionary = {
 				"upgrade_desc": "Damage +1",
 				"stats": {
 					"damage": 2,
-					"atk_range": 80,
+					"atk_range": 70,
 					"atk_cooldown": 0.2,
 				},
 			},
@@ -755,6 +827,7 @@ var t_data: Dictionary = {
 	},
 	TowerType.OVEN: {
 		"cost": 300,
+		"unlock_rp_cost": 600,
 		"label": "Oven",
 		"lvl_data": {
 			1: {

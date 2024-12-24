@@ -1,14 +1,14 @@
 extends Node2D
 
+var last_offset: int = -1
+
 var last_path: int = -1
 var phase: int = 0
 var remaining_enemies: int = 0
 var enemy_type: GameC.EnemyType
 
 @onready var spawn_timer: Timer = $SpawnTimer
-@onready var enemy_path_1: Path2D = %EnemyPath
-@onready var enemy_path_2: Path2D = %EnemyPath2
-@onready var enemy_path_3: Path2D = %EnemyPath3
+@onready var enemy_path: Path2D = %EnemyPath
 
 func _ready() -> void:
 	spawn_timer.timeout.connect(_on_spawn_timer_timeout)
@@ -37,33 +37,25 @@ func _on_spawn_timer_timeout() -> void:
 		else:
 			phase = 0
 			spawn_timer.stop()
-			#wave_over.emit()
 			SignalBus.done_spawning.emit()
 
 func spawn_enemy(e_type: GameC.EnemyType) -> void:
-	var path: Path2D = choose_path()
-	
 	var slime: SlimeBase = load(GameC.enemy_scene_dirs[e_type]).instantiate()
 	
-	path.add_child(slime)
+	var offset: int = generate_offset()
+	slime.h_offset = offset
+	slime.v_offset = offset * -1
+	enemy_path.add_child(slime)
 
-func choose_path() -> Path2D:
+func generate_offset() -> int:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	
-	var path_num: int = rng.randi_range(1, 3)
-	while path_num == last_path:
-		path_num = rng.randi_range(1, 3)
+	var offset: int = rng.randi_range(-2, 2)
+	while offset == last_offset: # Don't repeat offsets
+		offset = rng.randi_range(-2, 2)
 	
-	last_path = path_num
-	match (path_num):
-		1:
-			return enemy_path_1
-		2:
-			return enemy_path_2
-		3:
-			return enemy_path_3
-		_:
-			return enemy_path_2
+	last_offset = offset
+	return offset
 
 func start_wave() -> void:
 	spawn_timer.start()

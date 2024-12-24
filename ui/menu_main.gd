@@ -10,10 +10,10 @@ func _ready() -> void:
 	quit.button_down.connect(_on_quit_button_down)
 
 func _on_play_button_down() -> void:
-	get_tree().change_scene_to_file("res://ui/menu_command_center.tscn")
+	get_tree().change_scene_to_file("res://ui/scenes/menu_command_center.tscn")
 
 func _on_settings_button_down() -> void:
-	get_tree().change_scene_to_file("res://ui/menu_settings.tscn")
+	get_tree().change_scene_to_file("res://ui/scenes/menu_settings.tscn")
 
 func _on_quit_button_down() -> void:
 	get_tree().quit()

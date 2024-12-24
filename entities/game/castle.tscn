@@ -1,10 +1,10 @@
 [gd_scene load_steps=6 format=3 uid="uid://bej5sbftvx62i"]
 
-[ext_resource type="Texture2D" uid="uid://bg8w1qn14l4r8" path="res://entities/game/oak_tree.png" id="1_a6xq4"]
-[ext_resource type="Script" path="res://entities/game/tree.gd" id="1_uhd6a"]
+[ext_resource type="Script" path="res://entities/game/castle.gd" id="1_uhd6a"]
+[ext_resource type="Texture2D" uid="uid://d3xbqxofsimeb" path="res://entities/game/castle.png" id="2_ekumo"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_jl4dp"]
-size = Vector2(38, 48)
+size = Vector2(56, 23)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x72js"]
 bg_color = Color(0.0832229, 0.0799905, 0.0795599, 1)
@@ -12,20 +12,21 @@ bg_color = Color(0.0832229, 0.0799905, 0.0795599, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sefhj"]
 bg_color = Color(0.733002, 2.75549e-06, 6.73831e-07, 1)
 
-[node name="Tree" type="Area2D" groups=["tree"]]
+[node name="Castle" type="Area2D" groups=["tree"]]
 script = ExtResource("1_uhd6a")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
-texture = ExtResource("1_a6xq4")
+texture = ExtResource("2_ekumo")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 19.5)
 shape = SubResource("RectangleShape2D_jl4dp")
 
 [node name="HealthBar" type="ProgressBar" parent="."]
-offset_left = -25.0
-offset_top = 27.0
-offset_right = 25.0
-offset_bottom = 33.0
+offset_left = -28.0
+offset_top = 32.0
+offset_right = 28.0
+offset_bottom = 37.0
 theme_override_styles/background = SubResource("StyleBoxFlat_x72js")
 theme_override_styles/fill = SubResource("StyleBoxFlat_sefhj")
 max_value = 20.0

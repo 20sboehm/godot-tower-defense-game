@@ -12,10 +12,9 @@ enum Resolution {
 	TEN_EIGHTY_P,
 }
 
-@export var rp: int = 0: # Research Points: used for upgrades
-	set(val):
-		rp = val
-		save_game()
+## --------------------------
+## ---------- MISC ----------
+## --------------------------
 @export var window_mode: WindowMode = WindowMode.WINDOWED:
 	set(val):
 		window_mode = val
@@ -24,7 +23,14 @@ enum Resolution {
 	set(val):
 		resolution = val
 		save_game()
+@export var rp: int = 0: # Research Points: used for upgrades
+	set(val):
+		rp = val
+		save_game()
 
+## ------------------------------
+## ---------- UPGRADES ----------
+## ------------------------------
 @export var start_gold_lvl: int = 1:
 	set(val):
 		start_gold_lvl = val
@@ -36,6 +42,34 @@ enum Resolution {
 @export var enemy_kill_award_mult_lvl: int = 1:
 	set(val):
 		enemy_kill_award_mult_lvl = val
+		save_game()
+@export var castle_health_lvl: int = 1:
+	set(val):
+		castle_health_lvl = val
+		save_game()
+
+## -----------------------------
+## ---------- UNLOCKS ----------
+## -----------------------------
+@export var level_2_unlocked: bool = false:
+	set(val):
+		level_2_unlocked = val
+		save_game()
+@export var fireball_tower_unlocked: bool = false:
+	set(val):
+		fireball_tower_unlocked = val
+		save_game()
+@export var zap_tower_unlocked: bool = false:
+	set(val):
+		zap_tower_unlocked = val
+		save_game()
+@export var beam_tower_unlocked: bool = false:
+	set(val):
+		beam_tower_unlocked = val
+		save_game()
+@export var oven_tower_unlocked: bool = false:
+	set(val):
+		oven_tower_unlocked = val
 		save_game()
 
 func _ready() -> void:
@@ -66,9 +100,17 @@ func save_game() -> void:
 		"window_mode": window_mode,
 		"resolution": resolution,
 		"rp": rp,
+		
 		"start_gold_lvl": start_gold_lvl,
 		"wave_clear_award_lvl": wave_clear_award_lvl,
 		"enemy_kill_award_mult_lvl": enemy_kill_award_mult_lvl,
+		"castle_health_lvl": castle_health_lvl,
+		
+		"level_2_unlocked": level_2_unlocked,
+		"fireball_tower_unlocked": fireball_tower_unlocked,
+		"zap_tower_unlocked": zap_tower_unlocked,
+		"beam_tower_unlocked": beam_tower_unlocked,
+		"oven_tower_unlocked": oven_tower_unlocked,
 	}
 	var json_string: String = JSON.stringify(save_data)
 	save_file.store_line(json_string)
@@ -90,19 +132,27 @@ func load_game() -> void:
 		resolution = save_data["resolution"]
 	if "rp" in save_data:
 		rp = save_data["rp"]
+	
 	if "start_gold_lvl" in save_data:
 		start_gold_lvl = save_data["start_gold_lvl"]
 	if "wave_clear_award_lvl" in save_data:
 		wave_clear_award_lvl = save_data["wave_clear_award_lvl"]
 	if "enemy_kill_award_mult_lvl" in save_data:
 		enemy_kill_award_mult_lvl = save_data["enemy_kill_award_mult_lvl"]
+	if "castle_health_lvl" in save_data:
+		castle_health_lvl = save_data["castle_health_lvl"]
 	
-	#rp = save_data["rp"]
-	#window_mode = save_data["window_mode"]
-	#resolution = save_data["resolution"]
-	#start_gold_lvl = save_data["start_gold_lvl"]
-	#wave_clear_award_lvl = save_data["wave_clear_award_lvl"]
-	#enemy_kill_award_mult_lvl = save_data["enemy_kill_award_mult_lvl"]
+	if "level_2_unlocked" in save_data:
+		level_2_unlocked = save_data["level_2_unlocked"]
+	if "fireball_tower_unlocked" in save_data:
+		fireball_tower_unlocked = save_data["fireball_tower_unlocked"]
+	if "zap_tower_unlocked" in save_data:
+		zap_tower_unlocked = save_data["zap_tower_unlocked"]
+	if "beam_tower_unlocked" in save_data:
+		beam_tower_unlocked = save_data["beam_tower_unlocked"]
+	if "oven_tower_unlocked" in save_data:
+		oven_tower_unlocked = save_data["oven_tower_unlocked"]
+	
 
 #func save() -> void:
 	#var file: FileAccess = FileAccess.open(save_path, FileAccess.WRITE)

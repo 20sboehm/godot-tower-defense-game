@@ -1,0 +1,205 @@
+[gd_scene load_steps=3 format=3 uid="uid://4ot0bouf074"]
+
+[ext_resource type="Theme" uid="uid://bcrd7oeovct3u" path="res://assets/styles/main_theme.tres" id="1_bveht"]
+[ext_resource type="Script" path="res://ui/menu_tower_unlocks.gd" id="2_pg57p"]
+
+[node name="TowerUnlocks" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_bveht")
+script = ExtResource("2_pg57p")
+
+[node name="BackgroundColor" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.247059, 0.219608, 0.172549, 1)
+
+[node name="ResearchPointsLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 157.0
+offset_bottom = 52.0
+text = "RP: 0"
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 640.0
+offset_top = 128.0
+offset_right = 1280.0
+offset_bottom = 256.0
+theme_override_font_sizes/font_size = 72
+text = "Tower Unlocks"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FireballTowerPanel" type="Panel" parent="."]
+layout_mode = 2
+offset_left = 304.0
+offset_top = 256.0
+offset_right = 944.0
+offset_bottom = 544.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="FireballTowerTitle" type="Label" parent="FireballTowerPanel"]
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 80.0
+theme_override_font_sizes/font_size = 54
+text = "Fireball Tower"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FireballTowerDescription" type="Label" parent="FireballTowerPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 80.0
+offset_right = 624.0
+offset_bottom = 194.0
+text = "Shoots fireballs that deal AOE damage. Strong against dense groups of slimes."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="FireballTowerUpgrade" type="Button" parent="FireballTowerPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 176.0
+offset_top = 176.0
+offset_right = 464.0
+offset_bottom = 258.0
+text = "Unlock
+200 RP"
+
+[node name="ZapTowerPanel" type="Panel" parent="."]
+layout_mode = 2
+offset_left = 976.0
+offset_top = 256.0
+offset_right = 1616.0
+offset_bottom = 544.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ZapTowerTitle" type="Label" parent="ZapTowerPanel"]
+layout_mode = 0
+offset_top = 6.0
+offset_right = 640.0
+offset_bottom = 86.0
+theme_override_font_sizes/font_size = 54
+text = "Zap Tower"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ZapTowerDescription" type="Label" parent="ZapTowerPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 88.0
+offset_right = 624.0
+offset_bottom = 200.0
+text = "Zaps enemies, pausing their movement and ability cooldowns for a short time."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ZapTowerUpgrade" type="Button" parent="ZapTowerPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 176.0
+offset_top = 176.0
+offset_right = 464.0
+offset_bottom = 258.0
+text = "Upgrade 
+500 RP"
+
+[node name="BeamTowerPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 304.0
+offset_top = 576.0
+offset_right = 944.0
+offset_bottom = 864.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="BeamTowerTitle" type="Label" parent="BeamTowerPanel"]
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 80.0
+theme_override_font_sizes/font_size = 54
+text = "Beam Tower"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BeamTowerDescription" type="Label" parent="BeamTowerPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 80.0
+offset_right = 624.0
+offset_bottom = 194.0
+text = "Deals rapid damage to a single target. Can instantly switch targets."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="BeamTowerUpgrade" type="Button" parent="BeamTowerPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 176.0
+offset_top = 176.0
+offset_right = 464.0
+offset_bottom = 258.0
+text = "Upgrade 
+1000 RP"
+
+[node name="OvenTowerPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 976.0
+offset_top = 576.0
+offset_right = 1616.0
+offset_bottom = 864.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="OvenTowerTitle" type="Label" parent="OvenTowerPanel"]
+layout_mode = 0
+offset_top = 6.0
+offset_right = 640.0
+offset_bottom = 86.0
+theme_override_font_sizes/font_size = 54
+text = "Oven"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="OvenTowerDescription" type="Label" parent="OvenTowerPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 88.0
+offset_right = 624.0
+offset_bottom = 200.0
+text = "Disperses heat waves that speed up nearby towers by 50% for a brief time. Removes frost."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="OvenTowerUpgrade" type="Button" parent="OvenTowerPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 176.0
+offset_top = 176.0
+offset_right = 464.0
+offset_bottom = 258.0
+text = "Upgrade 
+600 RP"
+
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 768.0
+offset_top = 912.0
+offset_right = 1152.0
+offset_bottom = 1008.0
+text = "Back"

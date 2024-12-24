@@ -81,7 +81,7 @@ _data = {
 }
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_6h0ys"]
-radius = 28.0
+radius = 35.0
 
 [node name="FireballExplosion" type="Area2D"]
 z_index = 15

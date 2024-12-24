@@ -26,7 +26,7 @@ func center_window() -> void:
 	get_window().set_position(screen_center - window_size / 2)
 
 func _on_back_button_down() -> void:
-	get_tree().change_scene_to_file("res://ui/menu_main.tscn")
+	get_tree().change_scene_to_file("res://ui/scenes/menu_main.tscn")
 
 func set_resolution() -> void:
 	match (GameState.resolution):
