@@ -1,6 +1,6 @@
 [gd_scene load_steps=9 format=3 uid="uid://q7yly8jvg20a"]
 
-[ext_resource type="Script" path="res://entities/enemies/slime_green.gd" id="1_6lwyb"]
+[ext_resource type="Script" path="res://entities/enemies/slime_base.gd" id="1_6lwyb"]
 [ext_resource type="Texture2D" uid="uid://crxdin3okhu7r" path="res://entities/enemies/slime_green.png" id="2_7si08"]
 [ext_resource type="Texture2D" uid="uid://riy5xf2uuv31" path="res://entities/projectiles/heal_effect.png" id="3_ab0ys"]
 
@@ -81,6 +81,7 @@ _data = {
 rotates = false
 loop = false
 script = ExtResource("1_6lwyb")
+enemy_type = 0
 
 [node name="Hitbox" type="Area2D" parent="."]
 

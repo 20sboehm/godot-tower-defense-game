@@ -1,9 +1,7 @@
-[gd_scene load_steps=5 format=3 uid="uid://u4r88ahkktm2"]
+[gd_scene load_steps=3 format=3 uid="uid://u4r88ahkktm2"]
 
 [ext_resource type="Theme" uid="uid://bcrd7oeovct3u" path="res://assets/styles/main_theme.tres" id="1_h8ch7"]
 [ext_resource type="Script" path="res://ui/menu_level_select.gd" id="1_q6b8p"]
-[ext_resource type="Texture2D" uid="uid://ba2gj8pclsmbx" path="res://ui/icon_forest.PNG" id="3_xfwpt"]
-[ext_resource type="Texture2D" uid="uid://hu7r1cbu6bpl" path="res://ui/icon_snow.PNG" id="4_lc28j"]
 
 [node name="LevelSelect" type="Control"]
 layout_mode = 3
@@ -49,7 +47,7 @@ text = "Select Level"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Level1" type="Button" parent="Menu"]
+[node name="LevelButtonTemplate" type="Button" parent="Menu"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = -380.0
@@ -58,20 +56,6 @@ offset_right = 4.0
 offset_bottom = -8.0
 theme_override_font_sizes/font_size = 54
 text = "Start Level 1"
-icon = ExtResource("3_xfwpt")
-icon_alignment = 1
-expand_icon = true
-
-[node name="Level2" type="Button" parent="Menu"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 36.0
-offset_top = -248.0
-offset_right = 420.0
-offset_bottom = -8.0
-theme_override_font_sizes/font_size = 54
-text = "Start Level 2"
-icon = ExtResource("4_lc28j")
 icon_alignment = 1
 expand_icon = true
 

@@ -1,20 +1,26 @@
 class_name Tower
 extends StaticBody2D
+## Shared tower behavior: stats per level, attack cooldown, targeting, and the ice/warm effects.
+##
+## Subclasses set `tower_type` in _init() and override try_attack(). Stats come from
+## GameC.t_data, so balance changes go there.
 
-var lvl: int = 1 # Level
-var attack_ready: bool = false:
-	set(val):
-		attack_ready = val
-		if not val:
-			atk_cooldown_progress = 0
+const COOLDOWN_COLOR_NORMAL: Color = Color("#00c103")
+const COOLDOWN_COLOR_ICED: Color = Color("#00ffff")
+const COOLDOWN_COLOR_WARM: Color = Color("#EE3D0B")
+const ICED_TINT: Color = Color(1, 2.3, 2.3)
+const ICED_SPEED: float = 0.5
+const WARM_SPEED: float = 1.5
+
+var tower_type: GameC.TowerType
+var lvl: int = 1
+var tower_range: float
+var atk_cooldown: float
+var atk_cooldown_progress: float = 0
 var is_iced: bool = false
 var is_warm: bool = false
 var ice_immune: bool = false
 var warm_immune: bool = false
-var tower_type: GameC.TowerType
-var tower_range: float
-var atk_cooldown: float # Attack cooldown
-var atk_cooldown_progress: float = 0
 
 @onready var targeter: Area2D = $Targeter
 @onready var ice_timer: Timer = $IceTimer
@@ -23,91 +29,116 @@ var atk_cooldown_progress: float = 0
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var cooldown_indicator: TextureProgressBar = $TextureProgressBar
 
-static func create(_tower_type: GameC.TowerType, pos: Vector2) -> Tower:
-	var tower: Tower = load(GameC.tower_scene_dirs[_tower_type]).instantiate()
-	
+static func create(t_type: GameC.TowerType, pos: Vector2) -> Tower:
+	var tower: Tower = load(GameC.t_data[t_type]["scene"]).instantiate()
 	tower.position = pos
 	return tower
+
+func _ready() -> void:
+	add_to_group("tower")
+	input_pickable = true
+	ice_timer.timeout.connect(_clear_status_effect)
+	warm_timer.timeout.connect(_clear_status_effect)
+	set_tower_level(lvl)
+
+func _process(delta: float) -> void:
+	if tick_cooldown(delta) and try_attack():
+		atk_cooldown_progress = 0
+
+## Advances the attack cooldown. Returns true when the tower is ready to attack.
+func tick_cooldown(delta: float) -> bool:
+	if atk_cooldown_progress < atk_cooldown:
+		var speed: float = ICED_SPEED if is_iced else WARM_SPEED if is_warm else 1.0
+		atk_cooldown_progress = minf(atk_cooldown_progress + speed * delta, atk_cooldown)
+	cooldown_indicator.value = atk_cooldown_progress / atk_cooldown
+	return atk_cooldown_progress >= atk_cooldown
+
+## Called when the attack is ready. Return true if the tower attacked (starts the cooldown).
+func try_attack() -> bool:
+	return false
 
 func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> void:
 	if event.is_action_pressed("left_mouse"):
 		SignalBus.click_tower.emit(self)
 
-func initialize_tower() -> void:
-	add_to_group("tower")
+## A stat for the tower's current level, e.g. stat("damage").
+func stat(stat_name: String) -> Variant:
+	return GameC.tower_stats(tower_type, lvl)[stat_name]
+
+func set_tower_level(new_lvl: int) -> void:
+	lvl = new_lvl
+	tower_range = stat("atk_range")
+	atk_cooldown = stat("atk_cooldown")
 	collision_shape.shape.radius = tower_range
-	input_pickable = true
-	
-	ice_timer.timeout.connect(_on_ice_timer_timeout)
-	warm_timer.timeout.connect(_on_warm_timer_timeout)
+	sprite.frame = lvl - 1
 
-func handle_attack_cooldown(delta: float) -> void:
-	if attack_ready:
-		return
-	
-	var progress_scalar: float = 1
-	if is_iced:
-		progress_scalar = 0.5
-	elif is_warm:
-		progress_scalar = 1.5
-	
-	if atk_cooldown_progress < atk_cooldown:
-		atk_cooldown_progress += progress_scalar * delta
-	else:
-		attack_ready = true
+func is_max_level() -> bool:
+	return lvl >= GameC.tower_max_level(tower_type)
 
-func get_closest_target(pos: Vector2, targets: Array[Area2D]) -> Area2D:
-	var min_distance: float = 9999
-	var closest_target_index: int = -1
-	for target_index in targets.size():
-		var distance: float = pos.distance_to(targets[target_index].global_position)
+func get_upgrade_cost() -> int:
+	return GameC.t_data[tower_type]["lvl_data"][lvl + 1]["upgrade_cost"]
+
+func get_sell_value() -> int:
+	return GameC.tower_sell_value(tower_type, lvl)
+
+## ---------------------------------
+## ---------- TARGETING ----------
+## ---------------------------------
+
+## Live slimes inside this tower's range.
+func get_enemies_in_range() -> Array[SlimeBase]:
+	var enemies: Array[SlimeBase] = []
+	for area in targeter.get_overlapping_areas():
+		if area.is_in_group("slime"):
+			var slime: SlimeBase = area.get_parent()
+			if slime.is_targetable():
+				enemies.append(slime)
+	return enemies
+
+static func get_closest_enemy(from: Vector2, enemies: Array[SlimeBase]) -> SlimeBase:
+	var closest: SlimeBase = null
+	var min_distance: float = INF
+	for enemy in enemies:
+		var distance: float = from.distance_to(enemy.get_hit_position())
 		if distance < min_distance:
 			min_distance = distance
-			closest_target_index = target_index
-	return targets[closest_target_index]
+			closest = enemy
+	return closest
 
-func get_angle_to_closest_target(closest_target: Area2D) -> float:
-	var enemy_position: Vector2 = closest_target.global_position
-	var angle_in_rads: float = targeter.global_position.angle_to_point(enemy_position)
-	
-	return angle_in_rads
+func get_target() -> SlimeBase:
+	return get_closest_enemy(targeter.global_position, get_enemies_in_range())
 
-func set_general_tower_level_data(_lvl: int) -> void:
-	lvl = _lvl
-	tower_range = GameC.t_data[tower_type]["lvl_data"][lvl]["stats"]["atk_range"]
-	atk_cooldown = GameC.t_data[tower_type]["lvl_data"][lvl]["stats"]["atk_cooldown"]
-	collision_shape.shape.radius = tower_range
-	sprite.frame = _lvl - 1
-	if not attack_ready:
-		atk_cooldown_progress = 0
+func angle_to(enemy: SlimeBase) -> float:
+	return targeter.global_position.angle_to_point(enemy.get_hit_position())
+
+## -------------------------------------
+## ---------- STATUS EFFECTS ----------
+## -------------------------------------
+
+func can_be_iced() -> bool:
+	return not is_iced and not ice_immune
 
 func set_iced() -> void:
 	if is_iced or is_warm or ice_immune:
 		return
-	
 	is_iced = true
-	modulate = Color(1, 2.3, 2.3)
-	cooldown_indicator.tint_progress = Color("#00ffff")
+	modulate = ICED_TINT
+	cooldown_indicator.tint_progress = COOLDOWN_COLOR_ICED
 	ice_timer.start()
 
-func set_warm() -> void:
-	if is_warm or warm_immune:
+## Speeds the tower up for `duration` seconds and removes ice.
+func set_warm(duration: float) -> void:
+	if warm_immune:
 		return
-	
 	is_iced = false
 	ice_timer.stop()
 	is_warm = true
-	#modulate = Color(1.5, 1.0, 1.0)
-	modulate = Color(1.0, 1.0, 1.0)
-	cooldown_indicator.tint_progress = Color("#EE3D0B")
-	warm_timer.start()
+	modulate = Color.WHITE
+	cooldown_indicator.tint_progress = COOLDOWN_COLOR_WARM
+	warm_timer.start(duration)
 
-func _on_ice_timer_timeout() -> void:
+func _clear_status_effect() -> void:
 	is_iced = false
-	modulate = Color(1, 1, 1)
-	cooldown_indicator.tint_progress = Color("#00c103")
-
-func _on_warm_timer_timeout() -> void:
 	is_warm = false
-	modulate = Color(1, 1, 1)
-	cooldown_indicator.tint_progress = Color("#00c103")
+	modulate = Color.WHITE
+	cooldown_indicator.tint_progress = COOLDOWN_COLOR_NORMAL

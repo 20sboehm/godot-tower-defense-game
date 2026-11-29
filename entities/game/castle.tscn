@@ -12,7 +12,7 @@ bg_color = Color(0.0832229, 0.0799905, 0.0795599, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sefhj"]
 bg_color = Color(0.733002, 2.75549e-06, 6.73831e-07, 1)
 
-[node name="Castle" type="Area2D" groups=["tree"]]
+[node name="Castle" type="Area2D"]
 script = ExtResource("1_uhd6a")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]

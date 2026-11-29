@@ -87,6 +87,7 @@ bg_color = Color(0.81502, 3.58574e-06, 7.70092e-07, 1)
 
 [node name="IceSlime" type="PathFollow2D"]
 script = ExtResource("1_t1v7r")
+enemy_type = 4
 
 [node name="Hitbox" type="Area2D" parent="."]
 

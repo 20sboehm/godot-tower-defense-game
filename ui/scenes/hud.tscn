@@ -59,64 +59,15 @@ offset_top = 8.0
 offset_right = 8.0
 offset_bottom = 8.0
 
-[node name="ArcherTowerButton" type="Button" parent="Sidebar/BuildTowerButtons"]
+[node name="TowerButtonTemplate" type="Button" parent="Sidebar/BuildTowerButtons"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
 offset_top = 120.0
 offset_right = 264.0
 offset_bottom = 202.0
-tooltip_text = "Shoots arrows."
 focus_mode = 0
-text = "Archer Tower (A)
-0g"
-
-[node name="FireballTowerButton" type="Button" parent="Sidebar/BuildTowerButtons"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 24.0
-offset_top = 216.0
-offset_right = 264.0
-offset_bottom = 298.0
-tooltip_text = "Shoots fireballs."
-focus_mode = 0
-text = "Fireball Tower (F)
-0g"
-
-[node name="ZapTowerButton" type="Button" parent="Sidebar/BuildTowerButtons"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 24.0
-offset_top = 312.0
-offset_right = 264.0
-offset_bottom = 394.0
-tooltip_text = "Zaps enemies, dealing damage and stunning them for a short time."
-focus_mode = 0
-text = "Zap Tower (Z)
-0g"
-
-[node name="BeamTowerButton" type="Button" parent="Sidebar/BuildTowerButtons"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 24.0
-offset_top = 408.0
-offset_right = 264.0
-offset_bottom = 490.0
-tooltip_text = "Rapid damage against a single target."
-focus_mode = 0
-text = "Beam Tower (B)
-0g"
-
-[node name="OvenTowerButton" type="Button" parent="Sidebar/BuildTowerButtons"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 24.0
-offset_top = 504.0
-offset_right = 264.0
-offset_bottom = 586.0
-tooltip_text = "Disperses heat waves which speed up nearby towers (50%) for a short time. Removes ice from towers."
-focus_mode = 0
-text = "Oven Tower (O)
+text = "Tower (K)
 0g"
 
 [node name="GameSpeed" type="Panel" parent="."]

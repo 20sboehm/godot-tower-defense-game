@@ -1,58 +1,44 @@
 class_name Fireball
 extends Area2D
 
-var fireball_explosion: PackedScene = preload("res://entities/projectiles/scenes/fireball_explosion.tscn")
+const SPEED: float = 150
+const EXPLOSION_SCENE: PackedScene = preload("res://entities/projectiles/scenes/fireball_explosion.tscn")
 
-# Ensure the fireball doesn't spawn multiple explosions before it gets freed
-var deactivated: bool = false
-
-var speed: int = 150
-#var speed: int = 50
 var velocity: Vector2
-var rot_in_rads: float
 var proj_range: float
-var level: int
+var damage: int
+var exploded: bool = false # Only ever spawn one explosion.
 
 @onready var lifetime_timer: Timer = $LifetimeTimer
 
-static func create(angle_from_tower_in_rads: float, _range: float, _level: int) -> Fireball:
+static func create(angle: float, _range: float, _damage: int) -> Fireball:
 	var fireball: Fireball = load("res://entities/projectiles/scenes/fireball.tscn").instantiate()
-	fireball.velocity = Vector2.RIGHT.rotated(angle_from_tower_in_rads)
-	fireball.rot_in_rads = angle_from_tower_in_rads
+	fireball.velocity = Vector2.RIGHT.rotated(angle) * SPEED
+	fireball.rotation = angle + PI * 0.5
 	fireball.proj_range = _range
-	fireball.level = _level
+	fireball.damage = _damage
 	return fireball
 
 func _ready() -> void:
 	area_entered.connect(_on_area_entered)
-	
-	lifetime_timer.timeout.connect(_on_end_lifetime)
-	var lifetime: float = proj_range / speed
-	lifetime_timer.wait_time = lifetime + (lifetime * 0.2)
-	lifetime_timer.start()
+	lifetime_timer.timeout.connect(explode)
+	var lifetime: float = proj_range / SPEED
+	lifetime_timer.start(lifetime * 1.2)
 
 func _process(delta: float) -> void:
-	rotation = rot_in_rads + (PI * 0.5)
-	position += velocity * speed * delta
+	position += velocity * delta
 
 func _on_area_entered(area: Area2D) -> void:
-	if area.is_in_group("slime") and area.get_parent().is_dead == false:
-		if deactivated:
-			return
-		deactivated = true
-		var explosion: FireballExplosion = fireball_explosion.instantiate()
-		explosion.position = position
-		explosion.level = level
-		call_deferred("explode", explosion)
+	if area.is_in_group("slime") and area.get_parent().is_targetable():
+		# Physics callbacks can't add Area2Ds directly, so defer the explosion.
+		explode.call_deferred()
 
-func explode(explosion: FireballExplosion) -> void:
-	get_parent().add_child(explosion)
-	queue_free()
-
-func _on_end_lifetime() -> void:
-	deactivated = true
-	var explosion: FireballExplosion = fireball_explosion.instantiate()
+func explode() -> void:
+	if exploded:
+		return
+	exploded = true
+	var explosion: FireballExplosion = EXPLOSION_SCENE.instantiate()
 	explosion.position = position
-	explosion.level = level
-	call_deferred("explode", explosion)
+	explosion.damage = damage
+	get_parent().add_child(explosion)
 	queue_free()

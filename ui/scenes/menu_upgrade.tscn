@@ -56,15 +56,15 @@ text = "Upgrades"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StartGold" type="Panel" parent="Menu"]
+[node name="UpgradePanelTemplate" type="Panel" parent="Menu"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = -380.0
 offset_top = -264.0
 offset_right = 4.0
 offset_bottom = -8.0
 
-[node name="StartGoldTitle" type="Label" parent="Menu/StartGold"]
-unique_name_in_owner = true
+[node name="Title" type="Label" parent="Menu/UpgradePanelTemplate"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 16.0
@@ -74,8 +74,7 @@ text = "Starting Gold (1/10)"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StartGoldCurrent" type="Label" parent="Menu/StartGold"]
-unique_name_in_owner = true
+[node name="Current" type="Label" parent="Menu/UpgradePanelTemplate"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 64.0
@@ -85,8 +84,7 @@ text = "Current: 0 gold"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StartGoldNext" type="Label" parent="Menu/StartGold"]
-unique_name_in_owner = true
+[node name="Next" type="Label" parent="Menu/UpgradePanelTemplate"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 112.0
@@ -96,8 +94,7 @@ text = "Next: 0 gold"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StartGoldUpgrade" type="Button" parent="Menu/StartGold"]
-unique_name_in_owner = true
+[node name="UpgradeButton" type="Button" parent="Menu/UpgradePanelTemplate"]
 layout_mode = 0
 offset_left = 64.0
 offset_top = 160.0
@@ -106,156 +103,6 @@ offset_bottom = 242.0
 text = "Upgrade
 10 RP
 "
-
-[node name="WaveClearAward" type="Panel" parent="Menu"]
-layout_mode = 0
-offset_left = 36.0
-offset_top = -264.0
-offset_right = 420.0
-offset_bottom = -8.0
-
-[node name="WaveClearAwardTitle" type="Label" parent="Menu/WaveClearAward"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 368.0
-offset_bottom = 52.0
-text = "Wave Clear Award (1/10)"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="WaveClearAwardCurrent" type="Label" parent="Menu/WaveClearAward"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 16.0
-offset_top = 64.0
-offset_right = 368.0
-offset_bottom = 100.0
-text = "Current: 0 gold"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="WaveClearAwardNext" type="Label" parent="Menu/WaveClearAward"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 16.0
-offset_top = 112.0
-offset_right = 368.0
-offset_bottom = 148.0
-text = "Next: 0 gold"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="WaveClearAwardUpgrade" type="Button" parent="Menu/WaveClearAward"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 64.0
-offset_top = 160.0
-offset_right = 320.0
-offset_bottom = 242.0
-text = "Upgrade
-10 RP"
-
-[node name="EnemyKillAward" type="Panel" parent="Menu"]
-layout_mode = 0
-offset_left = -380.0
-offset_top = 24.0
-offset_right = 4.0
-offset_bottom = 280.0
-
-[node name="EnemyKillAwardTitle" type="Label" parent="Menu/EnemyKillAward"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 368.0
-offset_bottom = 52.0
-text = "Enemy Kill Award (1/10)"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="EnemyKillAwardCurrent" type="Label" parent="Menu/EnemyKillAward"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 16.0
-offset_top = 64.0
-offset_right = 368.0
-offset_bottom = 100.0
-text = "Current: 1.0x gold"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="EnemyKillAwardNext" type="Label" parent="Menu/EnemyKillAward"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 16.0
-offset_top = 112.0
-offset_right = 368.0
-offset_bottom = 148.0
-text = "Next: 1.1x gold"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="EnemyKillAwardUpgrade" type="Button" parent="Menu/EnemyKillAward"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 64.0
-offset_top = 160.0
-offset_right = 320.0
-offset_bottom = 242.0
-text = "Upgrade
-10 RP"
-
-[node name="CastleHealth" type="Panel" parent="Menu"]
-layout_mode = 0
-offset_left = 36.0
-offset_top = 24.0
-offset_right = 420.0
-offset_bottom = 280.0
-
-[node name="CastleHealthTitle" type="Label" parent="Menu/CastleHealth"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 368.0
-offset_bottom = 52.0
-text = "Enemy Kill Award (1/10)"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CastleHealthCurrent" type="Label" parent="Menu/CastleHealth"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 16.0
-offset_top = 64.0
-offset_right = 368.0
-offset_bottom = 100.0
-text = "Current: 1.0x gold"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CastleHealthNext" type="Label" parent="Menu/CastleHealth"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 16.0
-offset_top = 112.0
-offset_right = 368.0
-offset_bottom = 148.0
-text = "Next: 1.1x gold"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CastleHealthUpgrade" type="Button" parent="Menu/CastleHealth"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 64.0
-offset_top = 160.0
-offset_right = 320.0
-offset_bottom = 242.0
-text = "Upgrade
-10 RP"
 
 [node name="Back" type="Button" parent="."]
 unique_name_in_owner = true

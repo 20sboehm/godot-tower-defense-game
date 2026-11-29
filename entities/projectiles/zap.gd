@@ -1,28 +1,25 @@
 class_name Zap
 extends Sprite2D
+## A lightning bolt stretched between two points. Stuns and damages its target on creation.
 
-var curr_enemy_hitbox: Area2D
-var zap_time: float = 0.5
-var zap_range: float = 100
+const ZAP_TIME: float = 0.5
+const SPRITE_WIDTH: float = 16 # Width of the zap texture in pixels.
+
+var target: SlimeBase
+var damage: int
 
 @onready var lifetime_timer: Timer = $LifetimeTimer
 
-# Hex values for lightning: fcfa00, ddb200
-
-static func create(target: Area2D, pos: Vector2, zap_distance: float, rot_in_rads: float) -> Zap:
+static func create(_target: SlimeBase, _damage: int, length: float, angle: float) -> Zap:
 	var zap: Zap = load("res://entities/projectiles/scenes/zap.tscn").instantiate()
-	zap.curr_enemy_hitbox = target
-	zap.position = pos
-	zap.scale.x = zap_distance / 16
-	zap.rotation = rot_in_rads
-	zap.material.set_shader_parameter("sprite_width", zap_distance)
+	zap.target = _target
+	zap.damage = _damage
+	zap.scale.x = length / SPRITE_WIDTH
+	zap.rotation = angle
+	zap.material.set_shader_parameter("sprite_width", length)
 	return zap
 
 func _ready() -> void:
-	lifetime_timer.timeout.connect(_end_zap)
-	lifetime_timer.wait_time = zap_time
-	lifetime_timer.start()
-	curr_enemy_hitbox.get_parent().set_zapped(zap_time)
-
-func _end_zap() -> void:
-	queue_free()
+	lifetime_timer.timeout.connect(queue_free)
+	lifetime_timer.start(ZAP_TIME)
+	target.set_zapped(ZAP_TIME, damage)

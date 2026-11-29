@@ -1,94 +1,64 @@
 class_name ZapTower
 extends Tower
+## Zaps the closest slime, then chains to nearby slimes one after another.
 
-var total_zaps: int = 3
-
-# Data for chain zaps
-var initial_target: Area2D
-var additional_zaps: int
-#var chain_range: int = 70
-var chain_range: int = 120
+const CHAIN_RANGE: float = 120
 
 @onready var chain_timer: Timer = $Targeter/ChainTimer
 @onready var glow: PointLight2D = $Glow
 
-func _ready() -> void:
+func _init() -> void:
 	tower_type = GameC.TowerType.ZAP
-	initialize_tower()
-	set_tower_level(lvl)
-	chain_timer.timeout.connect(_on_chain_timer_timeout)
 
-func _process(delta: float) -> void:
-	cooldown_indicator.value = atk_cooldown_progress / atk_cooldown
-	handle_attack_cooldown(delta)
-	
-	if not attack_ready:
-		return
-	
-	var targets: Array[Area2D] = targeter.get_overlapping_areas()
-	targets = targets.filter(
-		func(target: Area2D) -> bool: return target.is_in_group("slime") and not target.get_parent().is_dead and not target.get_parent().is_zapped
-	)
-	if not targets:
-		return
-	
-	var closest_target: Area2D = get_closest_target(targeter.global_position, targets)
-	var midpoint_to_target: Vector2 = get_midpoint(targeter.global_position, closest_target.global_position)
-	var relative_midpoint: Vector2 = midpoint_to_target - targeter.global_position
-	var distance_to_target: float = (targeter.global_position).distance_to(closest_target.global_position)
-	var angle_to_target: float = get_angle_to_closest_target(closest_target)
-	
-	# The zap is created by centering it in-between the tower and enemy and rotating it accordingly
-	var new_zap: Zap = Zap.create(closest_target, relative_midpoint, distance_to_target, angle_to_target)
-	targeter.add_child(new_zap)
-	
-	initial_target = closest_target
-	additional_zaps = total_zaps - 1
-	
-	chain_timer.start()
-	
-	attack_ready = false
+func try_attack() -> bool:
+	var target: SlimeBase = get_target()
+	if target == null:
+		return false
+	_zap_chain(target)
+	return true
 
-func _on_chain_timer_timeout() -> void:
-	chain_zaps()
+func set_tower_level(new_lvl: int) -> void:
+	super(new_lvl)
+	glow.energy = 0.5 * lvl
 
-func get_midpoint(a: Vector2, b: Vector2) -> Vector2:
-	return (a + b) / 2
+func get_enemies_in_range() -> Array[SlimeBase]:
+	var unzapped: Array[SlimeBase] = []
+	for slime in super():
+		if not slime.is_zapped:
+			unzapped.append(slime)
+	return unzapped
 
-# (Timer delayed) recursive function to chain zaps
-func chain_zaps() -> void:
-	if additional_zaps == 0:
-		return
+## Zaps `first`, then keeps jumping to the closest unzapped slime near the last one hit.
+## Only positions are carried between jumps, so slimes dying mid-chain are safe.
+func _zap_chain(first: SlimeBase) -> void:
+	var from: Vector2 = targeter.global_position
+	var target: SlimeBase = first
+	var zaps_left: int = stat("zap_count")
+	var damage: int = stat("damage")
 	
-	var next_enemies: Array[Area2D] = []
+	while true:
+		var to: Vector2 = target.get_hit_position()
+		var zap: Zap = Zap.create(target, damage, from.distance_to(to), from.angle_to_point(to))
+		targeter.add_child(zap)
+		zap.global_position = (from + to) / 2
+		
+		zaps_left -= 1
+		if zaps_left <= 0:
+			return
+		
+		from = to
+		chain_timer.start()
+		await chain_timer.timeout # If the tower is sold, the timer is freed and the chain just stops.
+		
+		target = get_closest_enemy(from, _unzapped_slimes_near(from))
+		if target == null:
+			return
 
+func _unzapped_slimes_near(pos: Vector2) -> Array[SlimeBase]:
+	var slimes: Array[SlimeBase] = []
 	for node in get_tree().get_nodes_in_group("slime"):
-		if node is Area2D:
-			next_enemies.append(node)
-	
-	next_enemies = next_enemies.filter(
-		func(enemy: Area2D) -> bool: return not enemy.get_parent().is_dead \
-			and not enemy.get_parent().is_zapped \
-			and (initial_target.global_position).distance_to(enemy.global_position) < chain_range
-	)
-	if not next_enemies:
-		return
-	
-	var closest_target: Area2D = get_closest_target(initial_target.global_position, next_enemies)
-	var midpoint_to_target: Vector2 = get_midpoint(initial_target.global_position, closest_target.global_position)
-	var relative_midpoint: Vector2 = midpoint_to_target - targeter.global_position
-	var distance_to_target: float = (initial_target.global_position).distance_to(closest_target.global_position)
-	var angle_to_target: float = initial_target.global_position.angle_to_point(closest_target.global_position)
-	
-	var new_zap: Zap = Zap.create(closest_target, relative_midpoint, distance_to_target, angle_to_target)
-	targeter.add_child(new_zap)
-	
-	initial_target = closest_target
-	additional_zaps -= 1
-	
-	chain_timer.start()
-
-func set_tower_level(_lvl: int) -> void:
-	set_general_tower_level_data(_lvl)
-	total_zaps = GameC.t_data[tower_type]["lvl_data"][lvl]["stats"]["zap_count"]
-	glow.energy = 0.5 * _lvl
+		var slime: SlimeBase = node.get_parent()
+		if slime.is_targetable() and not slime.is_zapped \
+				and pos.distance_to(slime.get_hit_position()) < CHAIN_RANGE:
+			slimes.append(slime)
+	return slimes

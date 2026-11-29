@@ -1,9 +1,15 @@
 extends Node
-
-## Physics layers
-# Enemies: 1
-# Projectiles: 1
-# Towers: 2
+## All game data lives here: towers, enemies, levels, waves and upgrades.
+##
+## Adding content:
+##   Tower:  add a TowerType, an entry in t_data, and its scene. The HUD and unlock menu pick it up.
+##   Enemy:  add an EnemyType, an entry in e_data, and its scene. Basic enemies can use
+##           slime_base.gd directly with `enemy_type` set in the inspector.
+##   Level:  add an entry in level_data (scene, icon) and its waves in level_wave_data.
+##           Clearing level N unlocks level N + 1.
+##   Upgrade: add an Upgrade and an entry in upgrade_data. The upgrade menu picks it up.
+##
+## Physics layers: enemies and projectiles use layer 1, towers use layer 2.
 
 enum EnemyType {
 	GREEN_SLIME,
@@ -32,36 +38,88 @@ enum Upgrade {
 	CASTLE_HEALTH,
 }
 
-var enemy_scene_dirs: Dictionary = {
-	EnemyType.GREEN_SLIME: "res://entities/enemies/scenes/slime_green.tscn",
-	EnemyType.BLUE_SLIME: "res://entities/enemies/scenes/slime_blue.tscn",
-	EnemyType.TANK_SLIME: "res://entities/enemies/scenes/slime_tank.tscn",
-	EnemyType.HEALER_SLIME: "res://entities/enemies/scenes/slime_healer.tscn",
-	EnemyType.ICE_SLIME: "res://entities/enemies/scenes/slime_ice.tscn",
-	EnemyType.BLACK_SLIME: "res://entities/enemies/scenes/slime_black.tscn",
-	EnemyType.SLIME_BOSS_ONE: "res://entities/enemies/scenes/slime_boss_1.tscn",
-	EnemyType.SLIME_BOSS_TWO: "res://entities/enemies/scenes/slime_boss_2.tscn",
+## Fraction of a tower's total cost refunded when it is sold.
+const SELL_REFUND: float = 0.8
+
+## Levels, in unlock order. Waves are in level_wave_data under the same key.
+var level_data: Dictionary = {
+	1: {
+		"label": "Forest",
+		"scene": "res://levels/level_1.tscn",
+		"icon": "res://ui/icon_forest.PNG",
+	},
+	2: {
+		"label": "Snow",
+		"scene": "res://levels/level_2.tscn",
+		"icon": "res://ui/icon_snow.PNG",
+	},
 }
 
-var tower_sprite_dirs: Dictionary = {
-	TowerType.ARCHER: "res://entities/towers/tower_archer.png",
-	TowerType.FIREBALL: "res://entities/towers/tower_fireball.png",
-	TowerType.ZAP: "res://entities/towers/tower_zap.png",
-	TowerType.BEAM: "res://entities/towers/tower_beam.png",
-	TowerType.OVEN: "res://entities/towers/tower_oven.png",
-}
+## ---------------------------
+## ---------- LOOKUPS ----------
+## ---------------------------
 
-var tower_scene_dirs: Dictionary = {
-	TowerType.ARCHER: "res://entities/towers/scenes/tower_archer.tscn",
-	TowerType.FIREBALL: "res://entities/towers/scenes/tower_fireball.tscn",
-	TowerType.ZAP: "res://entities/towers/scenes/tower_zap.tscn",
-	TowerType.BEAM: "res://entities/towers/scenes/tower_beam.tscn",
-	TowerType.OVEN: "res://entities/towers/scenes/tower_oven.tscn",
-}
+func tower_stats(t_type: TowerType, lvl: int) -> Dictionary:
+	return t_data[t_type]["lvl_data"][lvl]["stats"]
+
+func tower_max_level(t_type: TowerType) -> int:
+	return t_data[t_type]["lvl_data"].size()
+
+## Total gold spent on a tower of this type and level (build cost plus upgrades).
+func tower_total_cost(t_type: TowerType, lvl: int) -> int:
+	var total: int = t_data[t_type]["cost"]
+	for upgrade_lvl in range(2, lvl + 1):
+		total += t_data[t_type]["lvl_data"][upgrade_lvl]["upgrade_cost"]
+	return total
+
+func tower_sell_value(t_type: TowerType, lvl: int) -> int:
+	return int(tower_total_cost(t_type, lvl) * SELL_REFUND)
+
+## Towers in display order (enum order), without NONE.
+func tower_types() -> Array[TowerType]:
+	var types: Array[TowerType] = []
+	for t_type: TowerType in t_data:
+		types.append(t_type)
+	types.sort()
+	return types
+
+func upgrade_value(upgrade: Upgrade) -> Variant:
+	return upgrade_data[upgrade]["lvl_data"][GameState.get_upgrade_level(upgrade)]["value"]
+
+func upgrade_max_level(upgrade: Upgrade) -> int:
+	return upgrade_data[upgrade]["lvl_data"].size()
+
+func level_wave_count(level: int) -> int:
+	return level_wave_data[level].size()
+
+func _ready() -> void:
+	_validate_data()
+
+## Catch missing scenes or sprites at startup instead of mid-level.
+func _validate_data() -> void:
+	for e_type: EnemyType in e_data:
+		var path: String = e_data[e_type].get("scene", "")
+		if path == "":
+			continue # Enemy without a scene yet (can't be used in waves).
+		if not ResourceLoader.exists(path):
+			push_error("Enemy %s: scene not found at %s" % [EnemyType.find_key(e_type), path])
+	for t_type: TowerType in t_data:
+		for key: String in ["scene", "sprite"]:
+			if not ResourceLoader.exists(t_data[t_type][key]):
+				push_error("Tower %s: %s not found at %s" % [TowerType.find_key(t_type), key, t_data[t_type][key]])
+	for level: int in level_data:
+		if not level_wave_data.has(level):
+			push_error("Level %d has no waves in level_wave_data" % level)
+		for wave: int in level_wave_data.get(level, {}):
+			for phase: Dictionary in level_wave_data[level][wave]:
+				if e_data[phase["enemy_type"]].get("scene", "") == "":
+					push_error("Level %d wave %d uses %s, which has no scene" \
+						% [level, wave, EnemyType.find_key(phase["enemy_type"])])
 
 var upgrade_data: Dictionary = {
 	Upgrade.START_GOLD: {
 		"label": "Start Gold",
+		"unit": " gold", # Shown after the value in the upgrade menu
 		"lvl_data": {
 			1: {
 				"upgrade_cost": 0,
@@ -127,6 +185,7 @@ var upgrade_data: Dictionary = {
 	},
 	Upgrade.WAVE_CLEAR_AWARD: {
 		"label": "Wave Clear Award",
+		"unit": " gold",
 		"lvl_data": {
 			1: {
 				"upgrade_cost": 0,
@@ -172,6 +231,7 @@ var upgrade_data: Dictionary = {
 	},
 	Upgrade.ENEMY_KILL_AWARD_MULTIPLIER: {
 		"label": "Enemy Kill Award",
+		"unit": "x gold",
 		"lvl_data": {
 			1: {
 				"upgrade_cost": 0,
@@ -217,6 +277,7 @@ var upgrade_data: Dictionary = {
 	},
 	Upgrade.CASTLE_HEALTH: {
 		"label": "Tower Health",
+		"unit": " HP",
 		"lvl_data": {
 			1: {
 				"upgrade_cost": 0,
@@ -262,7 +323,7 @@ var upgrade_data: Dictionary = {
 	}
 }
 
-# TODO: make this const?
+## level -> wave -> list of phases. Each phase spawns `count` enemies, `wait_time` seconds apart.
 var level_wave_data: Dictionary = {
 	# Level
 	1: {
@@ -275,19 +336,6 @@ var level_wave_data: Dictionary = {
 				"wait_time": 0.6
 			},
 		],
-		#1: [
-			## Phase
-			#{
-				#"enemy_type": EnemyType.TANK_SLIME,
-				#"count": 5,
-				#"wait_time": 1
-			#},
-			#{
-				#"enemy_type": EnemyType.HEALER_SLIME,
-				#"count": 5,
-				#"wait_time": 1
-			#},
-		#],
 		2: [
 			{
 				"enemy_type": EnemyType.GREEN_SLIME,
@@ -608,6 +656,7 @@ var e_data: Dictionary = {
 		"speed": 40,
 		"tower_damage": 1,
 		"label": "Green Slime",
+		"scene": "res://entities/enemies/scenes/slime_green.tscn",
 		"gold_award": 5,
 		"rp_award": 1,
 	},
@@ -616,6 +665,7 @@ var e_data: Dictionary = {
 		"speed": 50,
 		"tower_damage": 2,
 		"label": "Blue Slime",
+		"scene": "res://entities/enemies/scenes/slime_blue.tscn",
 		"gold_award": 10,
 		"rp_award": 2,
 	},
@@ -624,6 +674,7 @@ var e_data: Dictionary = {
 		"speed": 35,
 		"tower_damage": 5,
 		"label": "Tank Slime",
+		"scene": "res://entities/enemies/scenes/slime_tank.tscn",
 		"gold_award": 15,
 		"rp_award": 5,
 	},
@@ -632,6 +683,7 @@ var e_data: Dictionary = {
 		"speed": 35,
 		"tower_damage": 1,
 		"label": "Healer Slime",
+		"scene": "res://entities/enemies/scenes/slime_healer.tscn",
 		"gold_award": 20,
 		"rp_award": 30,
 	},
@@ -640,6 +692,7 @@ var e_data: Dictionary = {
 		"speed": 40,
 		"tower_damage": 5,
 		"label": "Ice Slime",
+		"scene": "res://entities/enemies/scenes/slime_ice.tscn",
 		"gold_award": 25,
 		"rp_award": 20,
 	},
@@ -648,6 +701,7 @@ var e_data: Dictionary = {
 		"speed": 60,
 		"tower_damage": 3,
 		"label": "Black Slime",
+		"scene": "res://entities/enemies/scenes/slime_black.tscn",
 		"gold_award": 10,
 		"rp_award": 5,
 	},
@@ -656,6 +710,7 @@ var e_data: Dictionary = {
 		"speed": 20,
 		"tower_damage": 100000,
 		"label": "Gelatinous Terror",
+		"scene": "res://entities/enemies/scenes/slime_boss_1.tscn",
 		"gold_award": 500,
 		"rp_award": 500,
 	},
@@ -664,6 +719,7 @@ var e_data: Dictionary = {
 		"speed": 30,
 		"tower_damage": 100000,
 		"label": "Frozen Monstrosity",
+		"scene": "", # TODO: no scene yet
 		"gold_award": 2000,
 		"rp_award": 1500,
 	},
@@ -672,6 +728,10 @@ var e_data: Dictionary = {
 ## Tower Data
 var t_data: Dictionary = {
 	TowerType.ARCHER: {
+		"scene": "res://entities/towers/scenes/tower_archer.tscn",
+		"sprite": "res://entities/towers/tower_archer.png",
+		"hotkey": KEY_A,
+		"description": "Shoots arrows at the closest slime. Upgrades add range, pierce and attack speed.",
 		"cost": 200,
 		"unlock_rp_cost": 0,
 		"label": "Archer Tower",
@@ -719,6 +779,10 @@ var t_data: Dictionary = {
 		},
 	},
 	TowerType.FIREBALL: {
+		"scene": "res://entities/towers/scenes/tower_fireball.tscn",
+		"sprite": "res://entities/towers/tower_fireball.png",
+		"hotkey": KEY_F,
+		"description": "Shoots fireballs that deal AOE damage. Strong against dense groups of slimes.",
 		"cost": 500,
 		"unlock_rp_cost": 200,
 		"label": "Fireball Tower",
@@ -729,7 +793,6 @@ var t_data: Dictionary = {
 				"stats": {
 					"damage": 1,
 					"atk_range": 60,
-					#"atk_cooldown": 2.7,
 					"atk_cooldown": 2.5,
 				},
 			},
@@ -739,7 +802,6 @@ var t_data: Dictionary = {
 				"stats": {
 					"damage": 2,
 					"atk_range": 60,
-					#"atk_cooldown": 2.7,
 					"atk_cooldown": 2.5,
 				},
 			},
@@ -755,6 +817,10 @@ var t_data: Dictionary = {
 		},
 	},
 	TowerType.ZAP: {
+		"scene": "res://entities/towers/scenes/tower_zap.tscn",
+		"sprite": "res://entities/towers/tower_zap.png",
+		"hotkey": KEY_Z,
+		"description": "Zaps enemies, pausing their movement and ability cooldowns for a short time.",
 		"cost": 350,
 		"unlock_rp_cost": 500,
 		"label": "Zap Tower",
@@ -792,6 +858,10 @@ var t_data: Dictionary = {
 		},
 	},
 	TowerType.BEAM: {
+		"scene": "res://entities/towers/scenes/tower_beam.tscn",
+		"sprite": "res://entities/towers/tower_beam.png",
+		"hotkey": KEY_B,
+		"description": "Deals rapid damage to a single target. Can instantly switch targets.",
 		"cost": 1100,
 		"unlock_rp_cost": 1000,
 		"label": "Beam Tower",
@@ -826,6 +896,10 @@ var t_data: Dictionary = {
 		},
 	},
 	TowerType.OVEN: {
+		"scene": "res://entities/towers/scenes/tower_oven.tscn",
+		"sprite": "res://entities/towers/tower_oven.png",
+		"hotkey": KEY_O,
+		"description": "Disperses heat waves that speed up nearby towers by 50% for a brief time. Removes frost.",
 		"cost": 300,
 		"unlock_rp_cost": 600,
 		"label": "Oven",
@@ -834,34 +908,30 @@ var t_data: Dictionary = {
 				"upgrade_cost": 0,
 				"upgrade_desc": "Base stats",
 				"stats": {
-					#"damage": 1,
 					"atk_range": 40,
 					"atk_cooldown": 4.0,
-					"boost_length": 1.0,
+					"boost_length": 1.5,
 				},
 			},
 			2: {
 				"upgrade_cost": 150,
 				"upgrade_desc": "Heat wave delay -25%",
 				"stats": {
-					#"damage": 1,
 					"atk_range": 40,
 					"atk_cooldown": 3.0,
-					"boost_length": 1.0,
+					"boost_length": 1.5,
 				},
 			},
 			3: {
 				"upgrade_cost": 400,
 				"upgrade_desc": "Heat wave radius +50%",
 				"stats": {
-					#"damage": 2,
 					"atk_range": 60,
 					"atk_cooldown": 3.0,
-					"boost_length": 1.0,
+					"boost_length": 1.5,
 				},
 			},
 		},
 	},
 }
 
-#const wave_award = 100

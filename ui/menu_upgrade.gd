@@ -1,112 +1,51 @@
 extends Control
+## One panel per permanent upgrade in GameC.upgrade_data, laid out in a two-column grid.
+
+const COLUMNS: int = 2
+const PANEL_SPACING: Vector2 = Vector2(416, 288)
+
+var panels: Dictionary = {} # GameC.Upgrade -> Panel
 
 @onready var research_points: Label = %ResearchPointsLabel
+@onready var upgrade_panel_template: Panel = %UpgradePanelTemplate
 @onready var back: Button = %Back
 
-@onready var start_gold_title: Label = %StartGoldTitle
-@onready var start_gold_current: Label = %StartGoldCurrent
-@onready var start_gold_next: Label = %StartGoldNext
-@onready var start_gold_upgrade: Button = %StartGoldUpgrade
-
-@onready var wave_clear_award_title: Label = %WaveClearAwardTitle
-@onready var wave_clear_award_current: Label = %WaveClearAwardCurrent
-@onready var wave_clear_award_next: Label = %WaveClearAwardNext
-@onready var wave_clear_award_upgrade: Button = %WaveClearAwardUpgrade
-
-@onready var enemy_kill_award_title: Label = %EnemyKillAwardTitle
-@onready var enemy_kill_award_current: Label = %EnemyKillAwardCurrent
-@onready var enemy_kill_award_next: Label = %EnemyKillAwardNext
-@onready var enemy_kill_award_upgrade: Button = %EnemyKillAwardUpgrade
-
-@onready var castle_health_title: Label = %CastleHealthTitle
-@onready var castle_health_current: Label = %CastleHealthCurrent
-@onready var castle_health_next: Label = %CastleHealthNext
-@onready var castle_health_upgrade: Button = %CastleHealthUpgrade
-
 func _ready() -> void:
-	back.button_down.connect(_on_back_button_down)
-	start_gold_upgrade.button_down.connect(_on_start_gold_upgrade_button_down)
-	wave_clear_award_upgrade.button_down.connect(_on_wave_clear_upgrade_button_down)
-	enemy_kill_award_upgrade.button_down.connect(_on_enemy_kill_upgrade_button_down)
-	castle_health_upgrade.button_down.connect(_on_castle_health_upgrade_button_down)
+	back.button_down.connect(func() -> void:
+		get_tree().change_scene_to_file("res://ui/scenes/menu_command_center.tscn"))
+	
+	var index: int = 0
+	for upgrade: GameC.Upgrade in GameC.upgrade_data:
+		var panel: Panel = upgrade_panel_template.duplicate()
+		panel.unique_name_in_owner = false
+		panel.position += Vector2(index % COLUMNS, floori(float(index) / COLUMNS)) * PANEL_SPACING
+		panel.get_node("UpgradeButton").button_down.connect(func() -> void: GameState.buy_upgrade(upgrade))
+		upgrade_panel_template.get_parent().add_child(panel)
+		panels[upgrade] = panel
+		index += 1
+	upgrade_panel_template.queue_free()
 
 func _process(_delta: float) -> void:
-	set_starting_gold_state()
+	research_points.text = "RP: %d" % GameState.rp
+	for upgrade: GameC.Upgrade in panels:
+		update_panel(upgrade, panels[upgrade])
 
-func set_starting_gold_state() -> void:
-	research_points.text = "RP: " + str(GameState.rp)
+func update_panel(upgrade: GameC.Upgrade, panel: Panel) -> void:
+	var data: Dictionary = GameC.upgrade_data[upgrade]
+	var lvl: int = GameState.get_upgrade_level(upgrade)
+	var max_lvl: int = GameC.upgrade_max_level(upgrade)
+	var button: Button = panel.get_node("UpgradeButton")
 	
-	set_update_button_state(GameC.upgrade_data[GameC.Upgrade.START_GOLD], GameState.start_gold_lvl,
-		start_gold_title, start_gold_current, start_gold_next, start_gold_upgrade, " gold")
-	set_update_button_state(GameC.upgrade_data[GameC.Upgrade.WAVE_CLEAR_AWARD], GameState.wave_clear_award_lvl,
-		wave_clear_award_title, wave_clear_award_current, wave_clear_award_next, wave_clear_award_upgrade, " gold")
-	set_update_button_state(GameC.upgrade_data[GameC.Upgrade.ENEMY_KILL_AWARD_MULTIPLIER], GameState.enemy_kill_award_mult_lvl,
-		enemy_kill_award_title, enemy_kill_award_current, enemy_kill_award_next, enemy_kill_award_upgrade, "x gold")
-	set_update_button_state(GameC.upgrade_data[GameC.Upgrade.CASTLE_HEALTH], GameState.castle_health_lvl,
-		castle_health_title, castle_health_current, castle_health_next, castle_health_upgrade, "hp")
-
-func set_update_button_state(upgrade_data: Dictionary, lvl: int, \
-	title: Label, current: Label, next: Label, upgrade_button: Button, symbol: String) -> void:
+	panel.get_node("Title").text = "%s (%d/%d)" % [data["label"], lvl, max_lvl]
+	panel.get_node("Current").text = "Current: %s%s" % [data["lvl_data"][lvl]["value"], data["unit"]]
 	
-	title.text = str(upgrade_data["label"]) + " (" + str(lvl) + "/" + str(upgrade_data["lvl_data"].size()) + ")"
-	current.text = "Current: " + str(upgrade_data["lvl_data"][lvl]["value"]) + symbol
-	
-	var disabled: bool = true
-	if lvl == upgrade_data["lvl_data"].size(): # Upgrade is max level
-		upgrade_button.text = "Max Level"
-		next.text = "Next: " + "NA"
-	else:
-		upgrade_button.text = "Upgrade\n" + str(upgrade_data["lvl_data"][lvl + 1]["upgrade_cost"]) + " RP"
-		next.text = "Next: " + str(upgrade_data["lvl_data"][lvl + 1]["value"]) + symbol
-		
-		if GameState.rp >= upgrade_data["lvl_data"][lvl + 1]["upgrade_cost"]: # Enough RP
-			disabled = false
-	
-	upgrade_button.disabled = disabled
-
-func try_purchase_upgrade(upgrade_data: Dictionary, lvl: int) -> bool:
-	if GameState.rp < upgrade_data["lvl_data"][lvl + 1]["upgrade_cost"] \
-		or lvl == upgrade_data["lvl_data"].size():
-		return false
-	else:
-		GameState.rp -= upgrade_data["lvl_data"][lvl + 1]["upgrade_cost"]
-		return true
-
-func _on_start_gold_upgrade_button_down() -> void:
-	var upgrade_data: Dictionary = GameC.upgrade_data[GameC.Upgrade.START_GOLD]
-	var lvl: int = GameState.start_gold_lvl
-	
-	if not try_purchase_upgrade(upgrade_data, lvl):
+	if lvl >= max_lvl:
+		panel.get_node("Next").text = "Next: NA"
+		button.text = "Max Level"
+		button.disabled = true
 		return
 	
-	GameState.start_gold_lvl += 1
-
-func _on_wave_clear_upgrade_button_down() -> void:
-	var upgrade_data: Dictionary = GameC.upgrade_data[GameC.Upgrade.WAVE_CLEAR_AWARD]
-	var lvl: int = GameState.wave_clear_award_lvl
-	
-	if not try_purchase_upgrade(upgrade_data, lvl):
-		return
-	
-	GameState.wave_clear_award_lvl += 1
-
-func _on_enemy_kill_upgrade_button_down() -> void:
-	var upgrade_data: Dictionary = GameC.upgrade_data[GameC.Upgrade.ENEMY_KILL_AWARD_MULTIPLIER]
-	var lvl: int = GameState.enemy_kill_award_mult_lvl
-	
-	if not try_purchase_upgrade(upgrade_data, lvl):
-		return
-	
-	GameState.enemy_kill_award_mult_lvl += 1
-
-func _on_castle_health_upgrade_button_down() -> void:
-	var upgrade_data: Dictionary = GameC.upgrade_data[GameC.Upgrade.CASTLE_HEALTH]
-	var lvl: int = GameState.castle_health_lvl
-	
-	if not try_purchase_upgrade(upgrade_data, lvl):
-		return
-	
-	GameState.castle_health_lvl += 1
-
-func _on_back_button_down() -> void:
-	get_tree().change_scene_to_file("res://ui/scenes/menu_command_center.tscn")
+	var next: Dictionary = data["lvl_data"][lvl + 1]
+	panel.get_node("Next").text = "Next: %s%s" % [next["value"], data["unit"]]
+	button.text = "Upgrade\n%d RP" % next["upgrade_cost"]
+	button.disabled = GameState.rp < next["upgrade_cost"]

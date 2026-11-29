@@ -1,27 +1,20 @@
 class_name FireballExplosion
 extends Area2D
+## Damages every slime it touches. Freed by its animation.
 
-var level: int
-var flash_time: float = 0.10
-var flash_over: bool = false
+const FLASH_TIME: float = 0.1
 
-@onready var collision_shape_2d: CollisionShape2D = $CollisionShape2D
+var damage: int
+
 @onready var point_light_2d: PointLight2D = $PointLight2D
 
 func _ready() -> void:
 	area_entered.connect(_on_area_entered)
-
-func _process(delta: float) -> void:
-	flash_time -= delta
-	if flash_time < 0 and not flash_over:
-		flash_over = true
-		point_light_2d.queue_free()
+	get_tree().create_timer(FLASH_TIME, false).timeout.connect(point_light_2d.queue_free)
 
 func _on_area_entered(area: Area2D) -> void:
-	if area.is_in_group("slime") and area.get_parent().is_dead == false:
-		var dmg: int = GameC.t_data[GameC.TowerType.FIREBALL]["lvl_data"][level]["stats"]["damage"]
-		area.get_parent().take_damage(dmg)
+	if area.is_in_group("slime") and area.get_parent().is_targetable():
+		area.get_parent().take_damage(damage)
 
 func destroy_self() -> void:
-	flash_over = true
 	queue_free()
