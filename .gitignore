@@ -15,3 +15,7 @@ data_*/
 mono_crash.*.json
 # Editor temp files
 *.tmp
+
+# Python caches and generated art previews (regenerate with tools/art scripts)
+__pycache__/
+tools/art/wip/
