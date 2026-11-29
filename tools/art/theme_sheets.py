@@ -140,6 +140,23 @@ SPEED = icon(["o...o....",
              {"o": "#14131b", "1": "#f4d672"})
 
 
+PIP_FULL = icon([".oooo.",
+                  "o0011o",
+                  "o0112o",
+                  "o1122o",
+                  "o1223o",
+                  ".oooo."],
+                 {"o": "#4a3214", "0": "#fff6c8", "1": "#f4d672", "2": "#d6a63b", "3": "#a5742a"})
+
+PIP_EMPTY = icon([".oooo.",
+                  "o2222o",
+                  "o2111o",
+                  "o2111o",
+                  "o2111o",
+                  ".oooo."],
+                 {"o": "#14131b", "1": "#3a3950", "2": "#201f2b"})
+
+
 def keycap():
     """A small light keyboard key, 9-sliced behind hotkey letters (margins: 2 art px sides/top,
     3 art px bottom for the key's side face)."""
@@ -159,6 +176,8 @@ if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "wip"
     os.makedirs(out, exist_ok=True)
     write_png(os.path.join(out, "keycap.png"), keycap())
+    write_png(os.path.join(out, "pip_full.png"), PIP_FULL)
+    write_png(os.path.join(out, "pip_empty.png"), PIP_EMPTY)
     write_png(os.path.join(out, "panel.png"), panel())
     write_png(os.path.join(out, "panel_dim.png"), panel_dim())
     for state in BUTTONS:

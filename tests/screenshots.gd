@@ -63,6 +63,31 @@ func _run() -> void:
 	await wait(2)
 	save("hud_level.png")
 
+	# The tower info panel for every tower type, at level 1 and at max level, plus the
+	# upgrade preview you see while hovering the Upgrade button.
+	var hud_node: Node = manager.find_child("HUD", true, false)
+	var spot_index: int = 0
+	for t_type in GameC.tower_types():
+		for lvl in [1, GameC.tower_max_level(t_type)]:
+			var tower: Tower = null
+			while tower == null and spot_index < points.size():
+				tower = manager.try_build_tower(t_type, manager.calc_grid_pos(
+					path.to_global(points[spot_index]) + Vector2(0, 32)))
+				spot_index += 7
+			if tower == null:
+				continue
+			LevelState.gold = 100000
+			tower.set_tower_level(lvl)
+			LevelState.tower_selection = tower
+			await wait(2)
+			var name: String = GameC.TowerType.find_key(t_type).to_lower()
+			save("panel_%s_%d.png" % [name, lvl])
+			if not tower.is_max_level():
+				hud_node.show_upgrade_preview(true)
+				await wait(1)
+				save("panel_%s_%d_hover.png" % [name, lvl])
+				hud_node.show_upgrade_preview(false)
+
 	# Placing a tower
 	LevelState.tower_selection = null
 	SignalBus.update_building_selection.emit(GameC.TowerType.ARCHER)

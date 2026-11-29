@@ -9,6 +9,8 @@ const LOCK: Texture2D = preload("res://assets/ui/icon_lock.png")
 const SLIME: Texture2D = preload("res://assets/ui/icon_slime.png")
 const SPEED: Texture2D = preload("res://assets/ui/icon_speed.png")
 const KEYCAP: Texture2D = preload("res://assets/ui/keycap.png")
+const PIP_FULL: Texture2D = preload("res://assets/ui/pip_full.png")
+const PIP_EMPTY: Texture2D = preload("res://assets/ui/pip_empty.png")
 
 const KEY_FONT_SIZE: int = 18 # The pixel font's native size, so hotkey letters stay crisp
 const KEY_TEXT_COLOR: Color = Color("#2b2a3a")

@@ -8,12 +8,27 @@ const SPEED_KEYS: Dictionary = {
 	KEY_2: 2, KEY_KP_2: 2,
 	KEY_3: 3, KEY_KP_3: 3,
 }
-const UPGRADE_DONE_COLOR: Color = Color("#8fd46a") # bought
-const UPGRADE_NEXT_COLOR: Color = Color("#a9a6ba") # next to buy
-const TOWER_ICON_SCALE: int = 2
+const STAT_UP_COLOR: Color = Color("#8fd46a") # a stat the next upgrade improves
+const MUTED_COLOR: Color = Color("#a9a6ba") # stat names, next-upgrade line
+const TOWER_ICON_SCALE: int = 2 # build buttons
+const PANEL_ICON_SCALE: int = 3 # tower info panel: same pixel size as the map
+
+## Stats shown in the tower panel, in order: key in t_data stats, label, number format.
+## Towers only show the stats they have.
+const STAT_DISPLAY: Array = [
+	["damage", "Damage", "%d"],
+	["atk_range", "Range", "%d"],
+	["atk_cooldown", "Attack speed", ""], # stored as a delay; shown as attacks per second
+	["pierce", "Pierce", "%d"],
+	["zap_count", "Chain", "%d"],
+	["boost_length", "Boost", "%.1fs"],
+]
 
 var game_speed: int = 1 # Remembered while paused (time_scale is 0 then).
 var tower_buttons: Dictionary = {} # GameC.TowerType -> Button
+var shown_tower: Array = [] # [tower instance id, level] the info panel was last built for
+var stat_rows: Array[Dictionary] = [] # {label, now, preview, improves} per stat in the tower panel
+var previewing_upgrade: bool = false # mouse is over the Upgrade button
 
 ## Left side
 @onready var gold_label: Label = %GoldLabel
@@ -44,8 +59,10 @@ var tower_buttons: Dictionary = {} # GameC.TowerType -> Button
 @onready var tower_level_label: Label = %TowerLevel
 @onready var upgrade_button: Button = %UpgradeButton
 @onready var sell_button: Button = %SellButton
-@onready var upgrade_descriptions: Array[Label] = [
-	%UpgradeDescription1, %UpgradeDescription2, %UpgradeDescription3, %UpgradeDescription4]
+@onready var tower_icon: TextureRect = %TowerIcon
+@onready var level_pips: HBoxContainer = %LevelPips
+@onready var stats_box: VBoxContainer = %Stats
+@onready var next_upgrade_label: Label = %NextUpgrade
 
 @onready var fps_label: Label = %FPSLabel
 
@@ -63,6 +80,8 @@ func _ready() -> void:
 	UiIcons.set_key_badge(start_wave_button, "Enter")
 	UiIcons.set_key_badge(upgrade_button, "U")
 	UiIcons.set_key_badge(unpause_button, "Esc")
+	upgrade_button.mouse_entered.connect(show_upgrade_preview.bind(true))
+	upgrade_button.mouse_exited.connect(show_upgrade_preview.bind(false))
 
 	win_panel.visible = false
 	loss_panel.visible = false
@@ -205,19 +224,10 @@ func update_upgrade_panel() -> void:
 	if tower == null:
 		return
 
-	var levels: Dictionary = GameC.t_data[tower.tower_type]["lvl_data"]
-	tower_type_label.text = GameC.t_data[tower.tower_type]["label"]
-	tower_level_label.text = "Level %d" % tower.lvl
-
-	# Show bought upgrades in green and the next one in grey.
-	for i in upgrade_descriptions.size():
-		var desc: Label = upgrade_descriptions[i]
-		var desc_lvl: int = i + 1
-		desc.visible = desc_lvl <= tower.lvl + 1 and desc_lvl in levels
-		if desc.visible:
-			desc.text = "%d: %s" % [desc_lvl, levels[desc_lvl]["upgrade_desc"]]
-			var color: Color = UPGRADE_NEXT_COLOR if desc_lvl == tower.lvl + 1 else UPGRADE_DONE_COLOR
-			desc.add_theme_color_override("font_color", color)
+	# The sprite, level and stats only change when another tower is picked or this one levels up.
+	if shown_tower != [tower.get_instance_id(), tower.lvl]:
+		shown_tower = [tower.get_instance_id(), tower.lvl]
+		build_tower_details(tower)
 
 	upgrade_button.get_node("KeyBadge").visible = not tower.is_max_level()
 	if tower.is_max_level():
@@ -228,3 +238,83 @@ func update_upgrade_panel() -> void:
 		upgrade_button.text = "Upgrade\n%dg" % tower.get_upgrade_cost()
 
 	sell_button.text = "Sell\n%dg" % tower.get_sell_value()
+
+## Fills the tower panel: sprite at its current level, "Level x / max" with pips, each stat the
+## tower has, and what the next upgrade does. Hovering Upgrade previews the new stat values.
+func build_tower_details(tower: Tower) -> void:
+	var data: Dictionary = GameC.t_data[tower.tower_type]
+	var max_lvl: int = GameC.tower_max_level(tower.tower_type)
+	tower_icon.texture = UiIcons.sprite_frame(data["sprite"], tower.lvl - 1, PANEL_ICON_SCALE)
+	tower_type_label.text = data["label"]
+	tower_level_label.text = "Level %d / %d" % [tower.lvl, max_lvl]
+
+	for pip in level_pips.get_children():
+		pip.queue_free()
+	for i in max_lvl:
+		var pip: TextureRect = TextureRect.new()
+		pip.texture = UiIcons.PIP_FULL if i < tower.lvl else UiIcons.PIP_EMPTY
+		pip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		level_pips.add_child(pip)
+
+	for row in stats_box.get_children():
+		row.queue_free()
+	stat_rows.clear()
+	var now: Dictionary = GameC.tower_stats(tower.tower_type, tower.lvl)
+	var next: Dictionary = {} if tower.is_max_level() else GameC.tower_stats(tower.tower_type, tower.lvl + 1)
+	for stat: Array in STAT_DISPLAY:
+		var key: String = stat[0]
+		if key not in now:
+			continue
+		var now_text: String = format_stat(key, now[key])
+		var improves: bool = key in next and next[key] != now[key]
+		var preview_text: String = now_text
+		if improves:
+			preview_text = "%s -> %s" % [format_stat(key, now[key], false), format_stat(key, next[key])]
+		stats_box.add_child(stat_row(stat[1], now_text, preview_text, improves))
+
+	if tower.is_max_level():
+		next_upgrade_label.text = "Fully upgraded"
+	else:
+		next_upgrade_label.text = "Next: " + data["lvl_data"][tower.lvl + 1]["upgrade_desc"]
+	next_upgrade_label.add_theme_color_override("font_color", MUTED_COLOR)
+	show_upgrade_preview(previewing_upgrade)
+
+## A stat value as players read it. Delays are shown as attacks per second, so bigger is better.
+## `units` is off for the "before" half of a preview ("0.71 -> 1.43/s") to keep it short.
+static func format_stat(key: String, value: float, units: bool = true) -> String:
+	match key:
+		"atk_cooldown":
+			var per_second: String = "%.2f" % (1.0 / value)
+			per_second = per_second.rstrip("0").trim_suffix(".")
+			return per_second + ("/s" if units else "")
+		"boost_length":
+			return ("%.1fs" if units else "%.1f") % value
+		_:
+			return str(int(value))
+
+func stat_row(stat_name: String, now_text: String, preview_text: String, improves: bool) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	var name_label: Label = Label.new()
+	name_label.text = stat_name
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.add_theme_color_override("font_color", MUTED_COLOR)
+	var value_label: Label = Label.new()
+	value_label.text = now_text
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(name_label)
+	row.add_child(value_label)
+	stat_rows.append({"label": value_label, "now": now_text, "preview": preview_text, "improves": improves})
+	return row
+
+## While the Upgrade button is hovered, stats the upgrade changes show "now -> after" in green.
+## Otherwise the panel only shows what the tower has right now.
+func show_upgrade_preview(on: bool) -> void:
+	previewing_upgrade = on
+	for row: Dictionary in stat_rows:
+		var label: Label = row["label"]
+		var preview: bool = on and row["improves"]
+		label.text = row["preview"] if preview else row["now"]
+		if preview:
+			label.add_theme_color_override("font_color", STAT_UP_COLOR)
+		else:
+			label.remove_theme_color_override("font_color")

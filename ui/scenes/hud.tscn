@@ -248,15 +248,15 @@ anchors_preset = 0
 layout_mode = 0
 offset_left = 16.0
 offset_top = 16.0
-offset_right = 384.0
+offset_right = 416.0
 offset_bottom = 128.0
 
 [node name="StartWaveButton" type="Button" parent="RightSide/Wave"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 32.0
+offset_left = 48.0
 offset_top = 16.0
-offset_right = 320.0
+offset_right = 352.0
 offset_bottom = 64.0
 focus_mode = 0
 text = "Wave 99 In Progress"
@@ -264,9 +264,9 @@ text = "Wave 99 In Progress"
 [node name="WaveLabel" type="Label" parent="RightSide/Wave"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 100.0
+offset_left = 116.0
 offset_top = 64.0
-offset_right = 256.0
+offset_right = 284.0
 offset_bottom = 112.0
 text = "Wave 99/99"
 horizontal_alignment = 1
@@ -277,7 +277,7 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 16.0
 offset_top = 144.0
-offset_right = 384.0
+offset_right = 416.0
 offset_bottom = 408.0
 
 [node name="WaveInfoHeader" type="Label" parent="RightSide/WaveInfoPanel"]
@@ -317,122 +317,97 @@ unique_name_in_owner = true
 layout_mode = 2
 offset_left = 16.0
 offset_top = 432.0
-offset_right = 384.0
+offset_right = 416.0
 offset_bottom = 928.0
 
-[node name="TowerType" type="Label" parent="RightSide/TowerInfoPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-offset_left = 48.0
-offset_top = 16.0
-offset_right = 304.0
-offset_bottom = 52.0
-text = "Tower"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="Content" type="Control" parent="RightSide/TowerInfoPanel"]
+layout_direction = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="TowerLevel" type="Label" parent="RightSide/TowerInfoPanel"]
+[node name="TowerIcon" type="TextureRect" parent="RightSide/TowerInfoPanel/Content"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 116.0
+offset_bottom = 116.0
+stretch_mode = 3
+
+[node name="TowerType" type="Label" parent="RightSide/TowerInfoPanel/Content"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 48.0
-offset_top = 56.0
-offset_right = 304.0
+offset_left = 128.0
+offset_top = 18.0
+offset_right = 388.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(0.957, 0.839, 0.447, 1)
+text = "Fireball Tower"
+
+[node name="TowerLevel" type="Label" parent="RightSide/TowerInfoPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 128.0
+offset_top = 54.0
+offset_right = 388.0
 offset_bottom = 92.0
-theme_override_font_sizes/font_size = 36
-text = "Level: 0"
-horizontal_alignment = 1
-vertical_alignment = 1
+text = "Level 2 / 3"
 
-[node name="UpgradeButton" type="Button" parent="RightSide/TowerInfoPanel"]
+[node name="LevelPips" type="HBoxContainer" parent="RightSide/TowerInfoPanel/Content"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 194.0
-offset_top = 116.0
-offset_right = 344.0
-offset_bottom = 200.0
-focus_mode = 0
-text = "Upgrade (U)
-0g"
+offset_left = 128.0
+offset_top = 96.0
+offset_right = 356.0
+offset_bottom = 114.0
+theme_override_constants/separation = 6
 
-[node name="SellButton" type="Button" parent="RightSide/TowerInfoPanel"]
+[node name="Stats" type="VBoxContainer" parent="RightSide/TowerInfoPanel/Content"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
-offset_top = 116.0
-offset_right = 174.0
-offset_bottom = 200.0
+offset_top = 134.0
+offset_right = 376.0
+offset_bottom = 300.0
+theme_override_constants/separation = 2
+
+[node name="NextUpgrade" type="Label" parent="RightSide/TowerInfoPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 24.0
+offset_top = 304.0
+offset_right = 376.0
+offset_bottom = 384.0
+text = "Next: Damage +1"
+autowrap_mode = 2
+
+[node name="UpgradeButton" type="Button" parent="RightSide/TowerInfoPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 24.0
+offset_top = 392.0
+offset_right = 190.0
+offset_bottom = 480.0
+focus_mode = 0
+text = "Upgrade
+0g"
+
+[node name="SellButton" type="Button" parent="RightSide/TowerInfoPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 210.0
+offset_top = 392.0
+offset_right = 376.0
+offset_bottom = 480.0
 focus_mode = 0
 text = "Sell
 0g"
-
-[node name="NextUpgradeHeader" type="Label" parent="RightSide/TowerInfoPanel"]
-layout_mode = 0
-offset_left = 90.0
-offset_top = 216.0
-offset_right = 256.0
-offset_bottom = 252.0
-text = "Next Upgrade"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Underline" type="ColorRect" parent="RightSide/TowerInfoPanel"]
-layout_mode = 0
-offset_left = 88.0
-offset_top = 248.0
-offset_right = 256.0
-offset_bottom = 250.0
-
-[node name="UpgradeDescriptions" type="Control" parent="RightSide/TowerInfoPanel"]
-anchors_preset = 0
-offset_left = 88.0
-offset_top = 328.0
-offset_right = 264.0
-offset_bottom = 387.0
-
-[node name="UpgradeDescription1" type="Label" parent="RightSide/TowerInfoPanel/UpgradeDescriptions"]
-unique_name_in_owner = true
-layout_mode = 2
-offset_left = -88.0
-offset_top = -64.0
-offset_right = 264.0
-offset_bottom = -28.0
-theme_override_colors/font_color = Color(0, 0.498039, 0, 1)
-theme_override_font_sizes/font_size = 36
-text = "1: Description"
-horizontal_alignment = 1
-
-[node name="UpgradeDescription2" type="Label" parent="RightSide/TowerInfoPanel/UpgradeDescriptions"]
-unique_name_in_owner = true
-layout_mode = 2
-offset_left = -88.0
-offset_top = -16.0
-offset_right = 264.0
-offset_bottom = 20.0
-theme_override_colors/font_color = Color(0, 0.498039, 0, 1)
-text = "2: Description"
-horizontal_alignment = 1
-
-[node name="UpgradeDescription3" type="Label" parent="RightSide/TowerInfoPanel/UpgradeDescriptions"]
-unique_name_in_owner = true
-layout_mode = 2
-offset_left = -88.0
-offset_top = 32.0
-offset_right = 264.0
-offset_bottom = 68.0
-theme_override_colors/font_color = Color(0, 0.498039, 0, 1)
-text = "3: Description"
-horizontal_alignment = 1
-
-[node name="UpgradeDescription4" type="Label" parent="RightSide/TowerInfoPanel/UpgradeDescriptions"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = -88.0
-offset_top = 80.0
-offset_right = 264.0
-offset_bottom = 116.0
-theme_override_colors/font_color = Color(0, 0.498039, 0, 1)
-text = "4: Description"
-horizontal_alignment = 1
 
 [node name="FPSLabel" type="Label" parent="."]
 unique_name_in_owner = true
