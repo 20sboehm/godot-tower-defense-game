@@ -1,7 +1,8 @@
 extends Node
-## Saves screenshots of each menu and a level in progress, for checking layouts by eye.
+## Saves screenshots of every menu and of a level's HUD in its main states, for checking UI by eye.
 ## Run (needs a window, not --headless):
 ##   <godot>.exe --path . res://tests/screenshots.tscn -- --out=C:/some/folder
+## Never touches the real save file.
 
 var out_dir: String = "user://screenshots"
 
@@ -18,11 +19,6 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	_run.call_deferred()
 
-func shot(scene: String, file: String) -> void:
-	get_tree().change_scene_to_file(scene)
-	await wait(10)
-	save(file)
-
 func save(file: String) -> void:
 	get_viewport().get_texture().get_image().save_png(out_dir.path_join(file))
 
@@ -30,29 +26,60 @@ func wait(frames: int) -> void:
 	for i in frames:
 		await get_tree().process_frame
 
+func shot(scene: String, file: String) -> void:
+	get_tree().change_scene_to_file(scene)
+	await wait(10)
+	save(file)
+
 func _run() -> void:
-	await shot("res://ui/scenes/menu_level_select.tscn", "level_select.png")
-	await shot("res://ui/scenes/menu_tower_unlocks.tscn", "tower_unlocks.png")
-	await shot("res://ui/scenes/menu_upgrade.tscn", "upgrades.png")
-	
+	await shot("res://ui/scenes/menu_main.tscn", "menu_main.png")
+	await shot("res://ui/scenes/menu_command_center.tscn", "menu_command_center.png")
+	await shot("res://ui/scenes/menu_level_select.tscn", "menu_level_select.png")
+	await shot("res://ui/scenes/menu_tower_unlocks.tscn", "menu_tower_unlocks.png")
+	await shot("res://ui/scenes/menu_upgrade.tscn", "menu_upgrade.png")
+	await shot("res://ui/scenes/menu_settings.tscn", "menu_settings.png")
+
+	# In a level: a few towers, a wave running, one tower selected.
 	LevelState.start_level(1)
 	await wait(5)
 	var manager: Node = get_tree().current_scene
-	LevelState.gold = 5000
+	LevelState.gold = 1400
 	var path: Path2D = manager.find_child("EnemyPath", true, false)
 	var points: PackedVector2Array = path.curve.get_baked_points()
 	var built: Array[Tower] = []
 	var types: Array = [GameC.TowerType.ARCHER, GameC.TowerType.FIREBALL, GameC.TowerType.ZAP]
 	for i in range(20, points.size(), 40):
-		var tower: Tower = manager.try_build_tower(types[built.size() % 3], manager.calc_grid_pos(path.to_global(points[i]) + Vector2(0, -32)))
+		var tower: Tower = manager.try_build_tower(types[built.size() % 3],
+			manager.calc_grid_pos(path.to_global(points[i]) + Vector2(0, -32)))
 		if tower:
 			built.append(tower)
 		if built.size() >= 6:
 			break
+	built[1].set_tower_level(2)
 	LevelState.wave = 6
 	SignalBus.wave_start.emit()
 	await wait(240)
 	LevelState.tower_selection = built[1]
 	await wait(2)
-	save("level_1.png")
+	save("hud_level.png")
+
+	# Placing a tower
+	LevelState.tower_selection = null
+	SignalBus.update_building_selection.emit(GameC.TowerType.ARCHER)
+	Input.warp_mouse(Vector2(1100, 560))
+	await wait(3)
+	save("hud_building.png")
+	SignalBus.update_building_selection.emit(GameC.TowerType.ARCHER)
+
+	# Paused
+	var hud: Node = manager.find_child("HUD", true, false)
+	hud.set_paused(true)
+	await wait(2)
+	save("hud_paused.png")
+	hud.set_paused(false)
+
+	# Won
+	manager.end_level(true)
+	await wait(3)
+	save("hud_won.png")
 	get_tree().quit()

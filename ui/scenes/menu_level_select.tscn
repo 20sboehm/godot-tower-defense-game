@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3 uid="uid://u4r88ahkktm2"]
+[gd_scene load_steps=4 format=3 uid="uid://u4r88ahkktm2"]
 
 [ext_resource type="Theme" uid="uid://bcrd7oeovct3u" path="res://assets/styles/main_theme.tres" id="1_h8ch7"]
 [ext_resource type="Script" path="res://ui/menu_level_select.gd" id="1_q6b8p"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_backdrop.png" id="backdrop_tex"]
 
 [node name="LevelSelect" type="Control"]
 layout_mode = 3
@@ -13,6 +14,18 @@ grow_vertical = 2
 theme = ExtResource("1_h8ch7")
 script = ExtResource("1_q6b8p")
 
+[node name="Backdrop" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("backdrop_tex")
+expand_mode = 1
+stretch_mode = 6
+
 [node name="BackgroundColor" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -20,7 +33,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.247059, 0.219608, 0.172549, 1)
+color = Color(0.05, 0.05, 0.08, 0.2)
 
 [node name="Menu" type="Control" parent="."]
 layout_mode = 1
@@ -42,6 +55,7 @@ offset_left = -300.0
 offset_top = -392.0
 offset_right = 340.0
 offset_bottom = -264.0
+theme_override_colors/font_color = Color(0.957, 0.839, 0.447, 1)
 theme_override_font_sizes/font_size = 72
 text = "Select Level"
 horizontal_alignment = 1

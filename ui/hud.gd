@@ -8,8 +8,9 @@ const SPEED_KEYS: Dictionary = {
 	KEY_2: 2, KEY_KP_2: 2,
 	KEY_3: 3, KEY_KP_3: 3,
 }
-const UPGRADE_DONE_COLOR: Color = Color(0, 0.5, 0, 1.0)
-const UPGRADE_NEXT_COLOR: Color = Color(0.5, 0.5, 0.5, 1.0)
+const UPGRADE_DONE_COLOR: Color = Color("#8fd46a") # bought
+const UPGRADE_NEXT_COLOR: Color = Color("#a9a6ba") # next to buy
+const TOWER_ICON_SCALE: int = 2
 
 var game_speed: int = 1 # Remembered while paused (time_scale is 0 then).
 var tower_buttons: Dictionary = {} # GameC.TowerType -> Button
@@ -18,7 +19,6 @@ var tower_buttons: Dictionary = {} # GameC.TowerType -> Button
 @onready var gold_label: Label = %GoldLabel
 @onready var earned_rp: Label = %EarnedRP
 @onready var tower_button_template: Button = %TowerButtonTemplate
-@onready var game_speed_label: Label = %GameSpeedLabel
 @onready var game_speed_one_button: Button = %GameSpeedOneButton
 @onready var game_speed_two_button: Button = %GameSpeedTwoButton
 @onready var game_speed_three_button: Button = %GameSpeedThreeButton
@@ -51,6 +51,18 @@ var tower_buttons: Dictionary = {} # GameC.TowerType -> Button
 
 func _ready() -> void:
 	create_tower_buttons()
+	UiIcons.add_to_label(gold_label, UiIcons.COIN)
+	UiIcons.add_to_label(earned_rp, UiIcons.RESEARCH)
+	gold_label.tooltip_text = "Gold: spend it on towers and upgrades"
+	earned_rp.tooltip_text = "Research points earned this level"
+	fps_label.visible = false # F3 shows it
+
+	# Hotkeys live in keycap badges, separate from the button text.
+	for i in speed_buttons().size():
+		UiIcons.set_key_badge(speed_buttons()[i], str(i + 1))
+	UiIcons.set_key_badge(start_wave_button, "Enter")
+	UiIcons.set_key_badge(upgrade_button, "U")
+	UiIcons.set_key_badge(unpause_button, "Esc")
 
 	win_panel.visible = false
 	loss_panel.visible = false
@@ -75,6 +87,7 @@ func create_tower_buttons() -> void:
 		button.name = "%sButton" % GameC.TowerType.find_key(t_type).capitalize().replace(" ", "")
 		button.position.y += index * TOWER_BUTTON_SPACING
 		button.tooltip_text = GameC.t_data[t_type]["description"]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.button_down.connect(func() -> void: SignalBus.update_building_selection.emit(t_type))
 		tower_button_template.get_parent().add_child(button)
 		tower_buttons[t_type] = button
@@ -97,12 +110,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			SignalBus.update_building_selection.emit(t_type)
 			return
 
-	if keycode == KEY_U:
+	if keycode == KEY_F3:
+		fps_label.visible = not fps_label.visible
+	elif keycode == KEY_U:
 		SignalBus.upgrade_tower.emit()
 	elif keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
 		SignalBus.wave_start.emit()
 	elif keycode in SPEED_KEYS:
 		set_game_speed(SPEED_KEYS[keycode])
+
+func speed_buttons() -> Array[Button]:
+	return [game_speed_one_button, game_speed_two_button, game_speed_three_button]
 
 func set_game_speed(speed: int) -> void:
 	game_speed = speed
@@ -118,10 +136,11 @@ func set_paused(paused: bool) -> void:
 func _process(_delta: float) -> void:
 	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 	wave_label.text = "Wave %d/%d" % [LevelState.wave, GameC.level_wave_count(LevelState.level)]
-	gold_label.text = "Gold (g): %d" % LevelState.gold
-	earned_rp.text = "Earned RP: %d" % LevelState.earned_rp
+	gold_label.text = str(LevelState.gold)
+	earned_rp.text = "%d RP" % LevelState.earned_rp
 	quit_level_button.text = "Quit Level\n(+%d RP)" % LevelState.earned_rp
-	game_speed_label.text = "Game Speed: %dx" % game_speed
+	for i in speed_buttons().size():
+		speed_buttons()[i].set_pressed_no_signal(game_speed == i + 1) # current speed stays pressed in
 	pause_panel.visible = LevelState.paused
 
 	if LevelState.is_level_over():
@@ -132,7 +151,8 @@ func _process(_delta: float) -> void:
 		start_wave_button.text = "Wave %d In Progress" % LevelState.wave
 	else:
 		start_wave_button.disabled = false
-		start_wave_button.text = "Start Wave %d (Enter)" % LevelState.wave
+		start_wave_button.text = "Start Wave %d" % LevelState.wave
+	start_wave_button.get_node("KeyBadge").visible = not start_wave_button.disabled
 
 	update_tower_buttons()
 	update_upgrade_panel()
@@ -150,11 +170,16 @@ func update_tower_buttons() -> void:
 		var button: Button = tower_buttons[t_type]
 		var data: Dictionary = GameC.t_data[t_type]
 		if GameState.is_tower_unlocked(t_type):
-			button.text = "%s (%s)\n%dg" % [data["label"], OS.get_keycode_string(data["hotkey"]), data["cost"]]
+			var short_name: String = data["label"].trim_suffix(" Tower")
+			button.text = "%s\n%dg" % [short_name, data["cost"]]
+			button.icon = UiIcons.sprite_frame(data["sprite"], 0, TOWER_ICON_SCALE)
 			button.disabled = LevelState.gold < data["cost"]
+			UiIcons.set_key_badge(button, OS.get_keycode_string(data["hotkey"])).visible = true
 		else:
-			button.text = "LOCKED"
+			button.text = "Locked"
+			button.icon = UiIcons.LOCK
 			button.disabled = true
+			UiIcons.set_key_badge(button, "").visible = false
 
 func update_wave_info() -> void:
 	if LevelState.is_level_over():
@@ -194,11 +219,12 @@ func update_upgrade_panel() -> void:
 			var color: Color = UPGRADE_NEXT_COLOR if desc_lvl == tower.lvl + 1 else UPGRADE_DONE_COLOR
 			desc.add_theme_color_override("font_color", color)
 
+	upgrade_button.get_node("KeyBadge").visible = not tower.is_max_level()
 	if tower.is_max_level():
 		upgrade_button.disabled = true
-		upgrade_button.text = "Max Level"
+		upgrade_button.text = "Max\nLevel"
 	else:
 		upgrade_button.disabled = LevelState.gold < tower.get_upgrade_cost()
-		upgrade_button.text = "Upgrade (U)\n%dg" % tower.get_upgrade_cost()
+		upgrade_button.text = "Upgrade\n%dg" % tower.get_upgrade_cost()
 
 	sell_button.text = "Sell\n%dg" % tower.get_sell_value()

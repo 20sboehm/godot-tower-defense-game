@@ -3,8 +3,7 @@
 [ext_resource type="Theme" uid="uid://bcrd7oeovct3u" path="res://assets/styles/main_theme.tres" id="1_5pwwh"]
 [ext_resource type="Script" path="res://ui/hud.gd" id="1_lwj8h"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6q4ag"]
-bg_color = Color(0.192157, 0.172549, 0.133333, 0.623529)
+[ext_resource type="Texture2D" path="res://assets/ui/icon_speed.png" id="speed_icon"]
 
 [node name="HUD" type="Control"]
 modulate = Color(0.980392, 0.980392, 0.980392, 1)
@@ -28,7 +27,7 @@ offset_bottom = 40.0
 layout_mode = 0
 offset_left = 16.0
 offset_top = 16.0
-offset_right = 288.0
+offset_right = 320.0
 offset_bottom = 608.0
 
 [node name="GoldLabel" type="Label" parent="Sidebar"]
@@ -64,7 +63,7 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
 offset_top = 120.0
-offset_right = 264.0
+offset_right = 296.0
 offset_bottom = 202.0
 focus_mode = 0
 text = "Tower (K)
@@ -76,49 +75,53 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -136.0
-offset_right = 320.0
-offset_bottom = -8.0
+offset_top = -98.0
+offset_right = 310.0
+offset_bottom = -16.0
 grow_vertical = 0
+tooltip_text = "Game speed"
 
-[node name="GameSpeedLabel" type="Label" parent="GameSpeed"]
-unique_name_in_owner = true
+[node name="SpeedIcon" type="TextureRect" parent="GameSpeed"]
+texture_filter = 1
 layout_mode = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 202.0
-offset_bottom = 52.0
-text = "Game Speed: 1x"
+offset_left = 21.0
+offset_top = 30.0
+offset_right = 48.0
+offset_bottom = 51.0
+texture = ExtResource("speed_icon")
 
 [node name="GameSpeedOneButton" type="Button" parent="GameSpeed"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 16.0
-offset_top = 64.0
-offset_right = 72.0
-offset_bottom = 110.0
+offset_left = 63.0
+offset_top = 18.0
+offset_right = 129.0
+offset_bottom = 66.0
 focus_mode = 0
-text = "1x (1)"
+toggle_mode = true
+text = "1x"
 
 [node name="GameSpeedTwoButton" type="Button" parent="GameSpeed"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 112.0
-offset_top = 64.0
-offset_right = 196.0
-offset_bottom = 110.0
+offset_left = 141.0
+offset_top = 18.0
+offset_right = 207.0
+offset_bottom = 66.0
 focus_mode = 0
-text = "2x (2)"
+toggle_mode = true
+text = "2x"
 
 [node name="GameSpeedThreeButton" type="Button" parent="GameSpeed"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 208.0
-offset_top = 64.0
-offset_right = 292.0
-offset_bottom = 110.0
+offset_left = 219.0
+offset_top = 18.0
+offset_right = 285.0
+offset_bottom = 66.0
 focus_mode = 0
-text = "3x (3)"
+toggle_mode = true
+text = "3x"
 
 [node name="WinPanel" type="Panel" parent="."]
 layout_mode = 1
@@ -140,7 +143,7 @@ offset_left = 64.0
 offset_top = 16.0
 offset_right = 448.0
 offset_bottom = 52.0
-theme_override_colors/font_color = Color(0, 1, 0, 1)
+theme_override_colors/font_color = Color(0.957, 0.839, 0.447, 1)
 theme_override_font_sizes/font_size = 72
 text = "Victory!"
 horizontal_alignment = 1
@@ -200,7 +203,7 @@ offset_left = 128.0
 offset_top = 16.0
 offset_right = 384.0
 offset_bottom = 66.0
-theme_override_colors/font_color = Color(1, 0, 0, 1)
+theme_override_colors/font_color = Color(0.91, 0.376, 0.298, 1)
 theme_override_font_sizes/font_size = 72
 text = "Defeat!"
 horizontal_alignment = 1
@@ -343,9 +346,9 @@ vertical_alignment = 1
 [node name="UpgradeButton" type="Button" parent="RightSide/TowerInfoPanel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 192.0
-offset_top = 112.0
-offset_right = 352.0
+offset_left = 194.0
+offset_top = 116.0
+offset_right = 344.0
 offset_bottom = 200.0
 focus_mode = 0
 text = "Upgrade (U)
@@ -354,9 +357,9 @@ text = "Upgrade (U)
 [node name="SellButton" type="Button" parent="RightSide/TowerInfoPanel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 16.0
-offset_top = 112.0
-offset_right = 176.0
+offset_left = 24.0
+offset_top = 116.0
+offset_right = 174.0
 offset_bottom = 200.0
 focus_mode = 0
 text = "Sell
@@ -461,7 +464,6 @@ offset_right = 256.0
 offset_bottom = -156.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_6q4ag")
 
 [node name="Label" type="Label" parent="PausePanel"]
 layout_mode = 0
