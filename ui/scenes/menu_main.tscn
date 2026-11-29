@@ -1,10 +1,10 @@
-[gd_scene load_steps=4 format=3 uid="uid://c41wjbva71m7a"]
+[gd_scene format=3 uid="uid://c41wjbva71m7a"]
 
-[ext_resource type="Script" path="res://ui/menu_main.gd" id="1_cff2x"]
+[ext_resource type="Script" uid="uid://bd7r6p3lpq5em" path="res://ui/menu_main.gd" id="1_cff2x"]
 [ext_resource type="Theme" uid="uid://bcrd7oeovct3u" path="res://assets/styles/main_theme.tres" id="1_oawkr"]
-[ext_resource type="Texture2D" path="res://assets/ui/menu_backdrop.png" id="backdrop_tex"]
+[ext_resource type="Texture2D" uid="uid://cscojnx3ejl8g" path="res://assets/ui/menu_backdrop.png" id="backdrop_tex"]
 
-[node name="MainMenu" type="Control"]
+[node name="MainMenu" type="Control" unique_id=243207416]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,7 +14,7 @@ grow_vertical = 2
 theme = ExtResource("1_oawkr")
 script = ExtResource("1_cff2x")
 
-[node name="Backdrop" type="TextureRect" parent="."]
+[node name="Backdrop" type="TextureRect" parent="." unique_id=634221565]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
@@ -26,7 +26,7 @@ texture = ExtResource("backdrop_tex")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="BackgroundColor" type="ColorRect" parent="."]
+[node name="BackgroundColor" type="ColorRect" parent="." unique_id=1450310301]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -35,7 +35,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.05, 0.05, 0.08, 0.2)
 
-[node name="Menu" type="Control" parent="."]
+[node name="Menu" type="Control" parent="." unique_id=40963013]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -49,7 +49,7 @@ offset_bottom = 20.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Title" type="Label" parent="Menu"]
+[node name="Title" type="Label" parent="Menu" unique_id=1697495959]
 layout_mode = 0
 offset_left = -300.0
 offset_top = -392.0
@@ -61,7 +61,7 @@ text = "Slime Tower Defense"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Play" type="Button" parent="Menu"]
+[node name="Play" type="Button" parent="Menu" unique_id=573968543]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = -172.0
@@ -71,7 +71,7 @@ offset_bottom = -151.0
 theme_override_font_sizes/font_size = 54
 text = "Play"
 
-[node name="Settings" type="Button" parent="Menu"]
+[node name="Settings" type="Button" parent="Menu" unique_id=1919405528]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = -172.0
@@ -81,7 +81,7 @@ offset_bottom = -23.0
 theme_override_font_sizes/font_size = 54
 text = "Settings"
 
-[node name="Quit" type="Button" parent="Menu"]
+[node name="Quit" type="Button" parent="Menu" unique_id=198288061]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = -172.0
