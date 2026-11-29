@@ -42,6 +42,13 @@ func _ready() -> void:
 	SignalBus.sell_tower.connect(_on_sell_tower)
 	SignalBus.done_spawning.connect(func() -> void: done_spawning = true)
 	SignalBus.castle_destroyed.connect(end_level.bind(false))
+	get_tree().node_added.connect(_on_node_added)
+
+## Dims every light that appears on this map (fireballs, explosions, heals...) by its light_scale.
+## Tower glows set their own scaled energy when they level up.
+func _on_node_added(node: Node) -> void:
+	if node is PointLight2D:
+		node.energy *= LevelState.light_scale
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("escape"):

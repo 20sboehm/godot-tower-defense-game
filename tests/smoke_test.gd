@@ -140,6 +140,7 @@ func test_level_win(level: int) -> void:
 	check(LevelState.gold > gold_before, "selling refunds gold")
 
 	var rp_before: int = GameState.rp
+	await check_slimes_upright(manager)
 	await play_until_over()
 	check(LevelState.level_won, "level %d won (wave %d)" % [level, LevelState.wave])
 	check(GameState.rp == rp_before + LevelState.earned_rp, "earned RP was banked once")
@@ -156,6 +157,24 @@ func test_level_loss() -> void:
 	LevelState.exit_to_command_center()
 	await wait_frames(3)
 	check(Engine.time_scale == 1.0, "time scale reset after leaving")
+
+## Every slime type should stand upright, whichever way the path is heading.
+func check_slimes_upright(manager: Node) -> void:
+	var spawner: Node = manager.find_child("Spawner", true, false)
+	var path: Path2D = manager.find_child("EnemyPath", true, false)
+	var tilted: PackedStringArray = []
+	for e_type: GameC.EnemyType in GameC.e_data:
+		if GameC.e_data[e_type]["scene"] == "":
+			continue
+		spawner.spawn_enemy(e_type)
+		await wait_frames(2)
+		for node in path.get_children():
+			if node is SlimeBase and not is_zero_approx(node.rotation):
+				tilted.append(GameC.EnemyType.find_key(node.enemy_type))
+			if node is SlimeBase:
+				node.queue_free()
+		await wait_frames(1)
+	check(tilted.is_empty(), "slimes are upright %s" % ("" if tilted.is_empty() else str(tilted)))
 
 func play_until_over() -> void:
 	Engine.time_scale = 1

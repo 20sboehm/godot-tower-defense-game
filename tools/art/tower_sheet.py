@@ -16,7 +16,17 @@ ROOF = {"o": "#36121b", 3: "#621d29", 2: "#8b2c37", 1: "#b2443e", 0: "#d46a50"}
 GOLD = {"o": "#4a3214", 2: "#a5742a", 1: "#d6a63b", 0: "#f4d672"}
 DARK = hexc("#15141d")
 SHADOW = (18, 30, 26, 90)
-MATERIALS = {"stone": STONE, "wood": WOOD, "roof": ROOF, "gold": GOLD}
+IRON = {"o": "#17161d", 3: "#26252f", 2: "#383745", 1: "#4f4e5f", 0: "#6d6c80"}
+OBSIDIAN = {"o": "#120f17", 3: "#1f1a27", 2: "#2c2537", 1: "#3c3349", 0: "#54496a"}
+FIRE = {"o": "#6a1c0c", 3: "#b8361a", 2: "#e8622a", 1: "#f8a23a", 0: "#fde27a", "hot": "#fffbe0"}
+COPPER = {"o": "#3a1a10", 3: "#6b3420", 2: "#9a5530", 1: "#c77c45", 0: "#e8a868"}
+SPARK = {"o": "#6a5410", 2: "#e0b020", 1: "#f8e050", 0: "#fffbd0"}
+BOLT = {"o": "#fff3a0", 1: "#fff3a0", 0: "#ffffff"}  # outline stays bright on thin bolts
+CRYSTAL = {"o": "#102e5c", 3: "#2a5fb0", 2: "#3f8ae0", 1: "#7ec0f8", 0: "#d8f2ff"}
+BRICK = {"o": "#2e140f", 3: "#5c2418", 2: "#86362a", 1: "#ad4a37", 0: "#c96a50"}
+MATERIALS = {"stone": STONE, "wood": WOOD, "roof": ROOF, "gold": GOLD, "iron": IRON,
+             "obsidian": OBSIDIAN, "fire": FIRE, "copper": COPPER, "spark": SPARK,
+             "crystal": CRYSTAL, "brick": BRICK, "bolt": BOLT}
 
 
 class TowerCanvas(Canvas):
@@ -26,7 +36,10 @@ class TowerCanvas(Canvas):
 
     def put(self, x, y, material, shade):
         if self.inside(x, y):
-            self.set(x, y, hexc(MATERIALS[material][shade]))
+            colors = MATERIALS[material]
+            while shade not in colors and isinstance(shade, int) and shade > 0:
+                shade -= 1  # e.g. gold has no shade 3
+            self.set(x, y, hexc(colors[shade]))
             self.mat[y][x] = material
 
     def finish(self):
@@ -226,14 +239,338 @@ def level_4():
     return c.finish()
 
 
-def build_sheet():
+# ======================================================================
+# Shared shapes for the other towers
+# ======================================================================
+
+def cylinder(c, x0, x1, y0, y1, mat, course=None):
+    """A round column of any material, lit from the left. `course` adds brick lines."""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            shade = column_shade(x, x0, x1)
+            if course and (y - y0) % course == course - 1:
+                shade = darker(shade)
+            c.put(x, y, mat, shade)
+
+
+def disc(c, cx, cy, rx, ry, mat):
+    """A filled ellipse, shaded from the upper left."""
+    top_shade = 3 if 3 in MATERIALS[mat] else 2
+    for y in range(FRAME):
+        for x in range(FRAME):
+            dx, dy = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+            if dx * dx + dy * dy > 1:
+                continue
+            light = (dx + 0.45) ** 2 + (dy + 0.45) ** 2
+            shade = 0 if light < 0.35 else 1 if light < 0.8 else 2 if light < 1.4 else 3
+            c.put(x, y, mat, min(shade, top_shade))
+
+
+def fire_orb(c, cx, cy, r, tongues=2):
+    """A ball of fire with flame tongues licking upward."""
+    disc(c, cx, cy, r, r, "fire")
+    for i in range(tongues):
+        tx = round(cx - r * 0.5 + i * r / max(1, tongues - 1)) if tongues > 1 else round(cx)
+        for k in range(1, 3 + (1 if i == tongues // 2 else 0)):
+            c.put(tx, round(cy - r) - k + 1, "fire", 1 if k < 2 else 2)
+    core = max(1.0, r * 0.45)
+    for y in range(FRAME):
+        for x in range(FRAME):
+            if ((x + 0.5 - cx + 0.6) / core) ** 2 + ((y + 0.5 - cy + 0.6) / core) ** 2 <= 1:
+                c.put(x, y, "fire", 0)
+    c.set(round(cx - r * 0.35) - 1, round(cy - r * 0.35) - 1, hexc(FIRE["hot"]))
+
+
+def spark_orb(c, cx, cy, r, bolts):
+    """A crackling ball of lightning with short bolts. Each bolt is a start point then steps."""
+    disc(c, cx, cy, r, r, "spark")
+    c.put(round(cx) - 1, round(cy) - 1, "spark", 0)
+    c.put(round(cx), round(cy) - 1, "spark", 0)
+    for path in bolts:
+        x, y = path[0]
+        c.put(x, y, "bolt", 1)
+        for dx, dy in path[1:]:
+            x, y = x + dx, y + dy
+            c.put(x, y, "bolt", 1)
+
+
+def crystal(c, cx, top, bottom, half):
+    """A faceted vertical crystal: pointed top, slightly narrower bottom."""
+    mid = top + (bottom - top) * 0.35
+    for y in range(top, bottom + 1):
+        if y < mid:
+            w = half * (y - top + 0.5) / (mid - top)
+        else:
+            w = half * (1 - 0.25 * (y - mid) / max(1, bottom - mid))
+        for x in range(FRAME):
+            dx = x + 0.5 - cx
+            if abs(dx) > w + 0.25:
+                continue
+            shade = 0 if dx < -w * 0.35 else 1 if dx < 0.3 else 2 if dx < w * 0.6 else 3
+            c.put(x, y, "crystal", shade)
+    c.put(round(cx) - 1, top + 2, "crystal", 0)
+
+
+def plinth(c, x0, x1, y0, y1=31, steps=2):
+    """Stepped stone base that widens toward the ground."""
+    h = y1 - y0 + 1
+    for i in range(steps):
+        sy0 = y0 + i * h // steps
+        sy1 = y0 + (i + 1) * h // steps - 1
+        grow = i * 2
+        for y in range(sy0, sy1 + 1):
+            for x in range(x0 - grow, x1 + grow + 1):
+                shade = column_shade(x, x0 - grow, x1 + grow)
+                if y == sy0:
+                    shade = 0 if shade < 2 else 1  # lit top edge of each step
+                c.put(x, y, "stone", shade)
+
+
+# ======================================================================
+# Fireball tower: a brazier on a pillar. The fire sits at (15.5, 6) on every level.
+# ======================================================================
+
+def brazier(c, x0, x1, y0, gold=False):
+    """Iron (or gold) bowl: 4 rows tall, wider at the top."""
+    mat = "gold" if gold else "iron"
+    for i, y in enumerate(range(y0, y0 + 4)):
+        for x in range(x0 + i, x1 - i + 1):
+            shade = 0 if i == 0 else column_shade(x, x0 + i, x1 - i)
+            c.put(x, y, mat, min(shade, 2) if gold else shade)
+
+
+def fireball_1():
+    c = TowerCanvas()
+    cylinder(c, 12, 19, 14, 31, "stone", course=4)
+    foundation(c, 12, 19)
+    brazier(c, 9, 22, 10)
+    fire_orb(c, 15.5, 6.5, 3.5)
+    return c.finish()
+
+
+def fireball_2():
+    c = TowerCanvas()
+    cylinder(c, 11, 20, 14, 31, "stone", course=4)
+    foundation(c, 11, 20)
+    for x in range(11, 21):
+        c.put(x, 22, "gold", 1 if x < 17 else 2)
+    brazier(c, 8, 23, 10, gold=True)
+    fire_orb(c, 15.5, 6, 4.5, tongues=3)
+    return c.finish()
+
+
+def fireball_3():
+    c = TowerCanvas()
+    cylinder(c, 10, 21, 14, 31, "obsidian", course=5)
+    for y in (30, 31):
+        for x in range(9, 23):
+            c.put(x, y, "obsidian", darker(column_shade(x, 9, 22)))
+    # Glowing lava cracks
+    for x, y in ((13, 16), (14, 17), (14, 18), (13, 19), (14, 20), (18, 21), (17, 22), (18, 23),
+                 (18, 24), (12, 25), (13, 26), (13, 27), (17, 28)):
+        c.put(x, y, "fire", 1)
+    for x, y in ((14, 18), (18, 23), (13, 26)):
+        c.put(x, y, "fire", 0)
+    brazier(c, 7, 24, 10, gold=True)
+    fire_orb(c, 15.5, 5.5, 5, tongues=3)
+    return c.finish()
+
+
+# ======================================================================
+# Zap tower: a tesla coil. The orb sits at (15.5, 6) on every level.
+# ======================================================================
+
+def coil(c, x0, x1, y0, y1):
+    """Copper column wrapped in coil bands."""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            shade = column_shade(x, x0, x1)
+            if (y - y0) % 2 == 1:
+                shade = darker(shade)
+            c.put(x, y, "copper", shade)
+
+
+def ring(c, cx, y, half, mat):
+    """A flat 2-row ring around a column."""
+    x0, x1 = round(cx - half), round(cx + half) - 1
+    for yy in (y, y + 1):
+        for x in range(x0, x1 + 1):
+            shade = column_shade(x, x0, x1)
+            c.put(x, yy, mat, shade if yy == y else darker(shade))
+
+
+def zap_1():
+    c = TowerCanvas()
+    cylinder(c, 9, 22, 24, 31, "stone", course=4)
+    foundation(c, 9, 22)
+    coil(c, 13, 18, 10, 23)
+    ring(c, 15.5, 22, 5, "stone")
+    spark_orb(c, 15.5, 6, 3.2, [((12, 4), (-1, -1), (-1, 0)), ((19, 7), (1, 1), (1, 0))])
+    return c.finish()
+
+
+def zap_2():
+    c = TowerCanvas()
+    cylinder(c, 8, 23, 23, 31, "stone", course=4)
+    foundation(c, 8, 23)
+    coil(c, 13, 18, 10, 22)
+    ring(c, 15.5, 12, 5.5, "copper")
+    ring(c, 15.5, 17, 5.5, "copper")
+    spark_orb(c, 15.5, 6, 3.6, [((12, 4), (-1, -1), (-1, 0), (-1, -1)),
+                                 ((19, 7), (1, 1), (1, 0), (1, 1)), ((15, 2), (0, -1), (1, -1))])
+    return c.finish()
+
+
+def zap_3():
+    c = TowerCanvas()
+    cylinder(c, 8, 23, 23, 31, "stone", course=4)
+    foundation(c, 8, 23)
+    for x in range(8, 24):
+        c.put(x, 26, "gold", 1 if x < 18 else 2)
+    coil(c, 13, 18, 10, 22)
+    ring(c, 15.5, 11, 7, "gold")
+    ring(c, 15.5, 15, 6, "copper")
+    ring(c, 15.5, 19, 6, "copper")
+    spark_orb(c, 15.5, 5.5, 4.2, [((11, 4), (-1, -1), (-1, 0), (-1, 1), (-1, 0)),
+                                   ((20, 6), (1, -1), (1, 0), (1, 1), (1, 0)),
+                                   ((15, 1), (0, -1)), ((7, 10), (-1, 1), (-1, 0)),
+                                   ((24, 10), (1, 1), (1, 0))])
+    return c.finish()
+
+
+# ======================================================================
+# Beam tower: a crystal on a stepped plinth. The beam starts at y 17 / 13 / 11 by level;
+# level 3 adds side crystals centered near (8, 14.5) and (24, 14.5).
+# ======================================================================
+
+def beam_1():
+    c = TowerCanvas()
+    plinth(c, 10, 21, 23, steps=2)
+    crystal(c, 15.5, 11, 23, 3.5)
+    return c.finish()
+
+
+def beam_2():
+    c = TowerCanvas()
+    plinth(c, 10, 21, 20, steps=3)
+    crystal(c, 15.5, 6, 20, 4)
+    return c.finish()
+
+
+def beam_3():
+    c = TowerCanvas()
+    for px in (6, 22):  # side pillars
+        cylinder(c, px, px + 3, 18, 31, "stone", course=3)
+    plinth(c, 10, 21, 18, steps=3)
+    for x in range(10, 22):
+        c.put(x, 18, "gold", 1 if x < 17 else 2)
+    crystal(c, 8, 10, 18, 2.5)
+    crystal(c, 24, 10, 18, 2.5)
+    crystal(c, 15.5, 3, 18, 4.5)
+    return c.finish()
+
+
+# ======================================================================
+# Oven: a brick kiln with a glowing grate (glow at y 20) and a chimney.
+# ======================================================================
+
+def kiln(c, x0, x1, top, bottom=31):
+    """Brick dome: rounded top, brick courses, lit from the left."""
+    cx = (x0 + x1 + 1) / 2
+    hw = (x1 - x0 + 1) / 2
+    dome = top + hw * 0.55
+    for y in range(top, bottom + 1):
+        if y < dome:
+            v = (dome - y) / (dome - top)
+            w = hw * (1 - v * v) ** 0.5
+        else:
+            w = hw
+        row = y - top
+        for x in range(round(cx - w), round(cx + w)):
+            shade = column_shade(x, x0, x1)
+            if row % 3 == 2 or (x + (row // 3) * 2) % 5 == 0:
+                shade = darker(shade)
+            c.put(x, y, "brick", shade)
+
+
+def grate(c, x0, x1, y0, y1):
+    """Glowing fire opening with iron bars."""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            heat = 0 if y >= y1 - 1 else 1 if y >= y0 + 2 else 2
+            c.put(x, y, "fire", heat)
+    for x in range(x0 + 1, x1, 2):
+        for y in range(y0, y1 + 1):
+            c.put(x, y, "iron", 2)
+    for x in range(x0 - 1, x1 + 2):
+        c.put(x, y0 - 1, "iron", 1)
+        c.put(x, y1 + 1, "iron", 2)
+    for y in range(y0, y1 + 1):
+        c.put(x0 - 1, y, "iron", 1)
+        c.put(x1 + 1, y, "iron", 2)
+
+
+def chimney(c, x0, x1, top, bottom, smoke=False):
+    cylinder(c, x0, x1, top, bottom, "brick", course=3)
+    for x in range(x0 - 1, x1 + 2):
+        c.put(x, top, "iron", column_shade(x, x0 - 1, x1 + 1))
+    if smoke:
+        for x, y, r in ((x0 + 1.5, top - 3, 1.6), (x0 + 3, top - 6, 1.2)):
+            c.ellipse(x, y, r, r * 0.9, hexc("#c9ccd6", 190))
+
+
+def oven_1():
+    c = TowerCanvas()
+    chimney(c, 19, 21, 7, 16)
+    kiln(c, 7, 24, 12)
+    grate(c, 12, 19, 18, 23)
+    return c.finish()
+
+
+def oven_2():
+    c = TowerCanvas()
+    chimney(c, 19, 22, 4, 14, smoke=True)
+    kiln(c, 6, 25, 10)
+    grate(c, 11, 20, 17, 23)
+    for x in range(6, 26):
+        c.put(x, 27, "iron", column_shade(x, 6, 25))
+    return c.finish()
+
+
+def oven_3():
+    c = TowerCanvas()
+    chimney(c, 7, 10, 5, 14, smoke=True)
+    chimney(c, 21, 24, 3, 14, smoke=True)
+    kiln(c, 5, 26, 9)
+    grate(c, 10, 21, 16, 23)
+    for y in (13, 27):
+        for x in range(5, 27):
+            if c.mat[y][x] is not None:
+                c.put(x, y, "gold", 1 if x < 18 else 2)
+    return c.finish()
+
+
+TOWERS = {
+    "archer": (level_1, level_2, level_3, level_4),
+    "fireball": (fireball_1, fireball_2, fireball_3),
+    "zap": (zap_1, zap_2, zap_3),
+    "beam": (beam_1, beam_2, beam_3),
+    "oven": (oven_1, oven_2, oven_3),
+}
+
+
+def build_sheet(name="archer"):
     sheet = blank(FRAME * 5, FRAME)
-    for i, draw in enumerate((level_1, level_2, level_3, level_4)):
+    for i, draw in enumerate(TOWERS[name]):
         paste(sheet, draw(), i * FRAME, 0)
     return sheet
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "wip/tower_archer.png"
-    write_png(out, build_sheet())
-    print("wrote", out)
+    import os
+    which = sys.argv[1] if len(sys.argv) > 1 else "archer"
+    out_dir = sys.argv[2] if len(sys.argv) > 2 else "wip"
+    for name in (TOWERS if which == "all" else [which]):
+        path = os.path.join(out_dir, f"tower_{name}.png")
+        write_png(path, build_sheet(name))
+        print("wrote", path)

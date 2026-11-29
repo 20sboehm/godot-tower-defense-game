@@ -23,9 +23,13 @@ var tower_damage: int
 @onready var heal_time: Timer = $HealTime
 @onready var health_bar: ProgressBar = get_node_or_null("HealthBar")
 
-func _ready() -> void:
+func _init() -> void:
+	# Must be set before the slime enters the tree; PathFollow2D rotates its children to face
+	# along the path on entering, and turning `rotates` off later doesn't undo that.
 	rotates = false
 	loop = false
+
+func _ready() -> void:
 	hitbox.add_to_group("slime")
 
 	var data: Dictionary = GameC.e_data[enemy_type]
@@ -35,6 +39,7 @@ func _ready() -> void:
 	tower_damage = data["tower_damage"]
 
 	if health_bar:
+		BarStyle.apply_health(health_bar)
 		health_bar.max_value = max_health
 	update_health_bar()
 

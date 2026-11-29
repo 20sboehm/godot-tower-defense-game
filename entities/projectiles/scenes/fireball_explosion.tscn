@@ -105,5 +105,5 @@ disabled = true
 visible = false
 scale = Vector2(0.578125, 0.556171)
 color = Color(1, 0.411765, 0.0156863, 1)
-energy = 2.5
+energy = 1.2
 texture = ExtResource("3_dtx34")

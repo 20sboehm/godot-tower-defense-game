@@ -19,7 +19,7 @@ func try_attack() -> bool:
 
 func set_tower_level(new_lvl: int) -> void:
 	super(new_lvl)
-	glow.energy = 0.5 * lvl
+	glow.energy = glow_energy()
 
 func get_enemies_in_range() -> Array[SlimeBase]:
 	var unzapped: Array[SlimeBase] = []

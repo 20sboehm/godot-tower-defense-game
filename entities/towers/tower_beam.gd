@@ -10,7 +10,6 @@ const LEVEL_VISUALS: Dictionary = {
 }
 
 @onready var beam: Line2D = %Beam
-@onready var disable_beam_delay: Timer = $DisableBeamDelay
 @onready var glow: PointLight2D = $Glow
 @onready var glow_left: PointLight2D = $GlowLeft
 @onready var glow_right: PointLight2D = $GlowRight
@@ -18,24 +17,18 @@ const LEVEL_VISUALS: Dictionary = {
 func _init() -> void:
 	tower_type = GameC.TowerType.BEAM
 
-func _ready() -> void:
-	super()
-	disable_beam_delay.timeout.connect(func() -> void: beam.visible = false)
-
 func _process(delta: float) -> void:
 	var ready_to_hit: bool = tick_cooldown(delta)
-	
+
+	# The beam only exists while it's on a target, so it always ends on the slime it's hurting.
 	var target: SlimeBase = get_target()
+	beam.visible = target != null
 	if target == null:
-		if disable_beam_delay.is_stopped():
-			disable_beam_delay.start()
 		return
-	
-	disable_beam_delay.stop()
+
 	beam.set_target_position_distance_and_angle(
 		targeter.global_position.distance_to(target.get_hit_position()), angle_to(target))
-	beam.visible = true
-	
+
 	if ready_to_hit:
 		target.take_damage(stat("damage"))
 		atk_cooldown_progress = 0
@@ -48,4 +41,4 @@ func set_tower_level(new_lvl: int) -> void:
 	glow.position.y = visuals["y"]
 	glow_left.visible = lvl >= 3
 	glow_right.visible = lvl >= 3
-	glow.energy = 0.5 * lvl
+	glow.energy = glow_energy()

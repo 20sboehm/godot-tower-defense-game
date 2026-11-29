@@ -43,15 +43,19 @@ const SELL_REFUND: float = 0.8
 
 ## Levels, in unlock order. Waves are in level_wave_data under the same key.
 var level_data: Dictionary = {
+	# light_scale: brightness of every glow (towers, fire, heals) on that map. Bright maps
+	# like snow need less, or additive light washes them out.
 	1: {
 		"label": "Forest",
 		"scene": "res://levels/level_1.tscn",
 		"icon": "res://ui/icon_forest.PNG",
+		"light_scale": 1.0,
 	},
 	2: {
 		"label": "Snow",
 		"scene": "res://levels/level_2.tscn",
 		"icon": "res://ui/icon_snow.PNG",
+		"light_scale": 0.45,
 	},
 }
 

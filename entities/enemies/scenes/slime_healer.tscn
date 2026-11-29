@@ -127,6 +127,7 @@ autoplay = "default"
 position = Vector2(-2.86102e-06, -1.04904e-05)
 scale = Vector2(1.5, 1.5)
 color = Color(0.73, 1, 0.7, 1)
+energy = 0.4
 texture = ExtResource("3_k6p5o")
 
 [node name="FlashTimer" type="Timer" parent="."]

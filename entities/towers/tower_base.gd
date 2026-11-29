@@ -5,9 +5,9 @@ extends StaticBody2D
 ## Subclasses set `tower_type` in _init() and override try_attack(). Stats come from
 ## GameC.t_data, so balance changes go there.
 
-const COOLDOWN_COLOR_NORMAL: Color = Color("#00c103")
-const COOLDOWN_COLOR_ICED: Color = Color("#00ffff")
-const COOLDOWN_COLOR_WARM: Color = Color("#EE3D0B")
+const COOLDOWN_COLOR_NORMAL: Color = Color("#f2cf5b") # gold charge
+const COOLDOWN_COLOR_ICED: Color = Color("#8ed0e6")
+const COOLDOWN_COLOR_WARM: Color = Color("#ff7a3d")
 const ICED_TINT: Color = Color(1, 2.3, 2.3)
 const ICED_SPEED: float = 0.5
 const WARM_SPEED: float = 1.5
@@ -37,6 +37,8 @@ static func create(t_type: GameC.TowerType, pos: Vector2) -> Tower:
 func _ready() -> void:
 	add_to_group("tower")
 	input_pickable = true
+	BarStyle.apply_cooldown(cooldown_indicator)
+	cooldown_indicator.tint_progress = COOLDOWN_COLOR_NORMAL
 	ice_timer.timeout.connect(_clear_status_effect)
 	warm_timer.timeout.connect(_clear_status_effect)
 	set_tower_level(lvl)
@@ -71,6 +73,10 @@ func set_tower_level(new_lvl: int) -> void:
 	atk_cooldown = stat("atk_cooldown")
 	collision_shape.shape.radius = tower_range
 	sprite.frame = lvl - 1
+
+## Brightness for a tower's glow light: grows a little per level, scaled by the level's lighting.
+func glow_energy() -> float:
+	return (0.25 + 0.15 * lvl) * LevelState.light_scale
 
 func is_max_level() -> bool:
 	return lvl >= GameC.tower_max_level(tower_type)

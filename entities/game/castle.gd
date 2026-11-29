@@ -8,6 +8,7 @@ var current_health: int
 @onready var health_bar: ProgressBar = $HealthBar
 
 func _ready() -> void:
+	BarStyle.apply_health(health_bar, BarStyle.CASTLE_FILL)
 	max_health = GameC.upgrade_value(GameC.Upgrade.CASTLE_HEALTH)
 	current_health = max_health
 	health_bar.max_value = max_health

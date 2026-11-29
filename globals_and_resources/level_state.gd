@@ -11,6 +11,8 @@ var level_lost: bool = false
 var tower_selection: Tower = null
 var is_building: bool = false
 
+var light_scale: float = 1.0 # Brightness of glows on this map (GameC.level_data "light_scale")
+
 var gold: int = 0
 var earned_rp: int = 0 # Research points earned this run, banked when the level ends.
 
@@ -29,6 +31,7 @@ func start_level(_level: int) -> void:
 	is_building = false
 	gold = GameC.upgrade_value(GameC.Upgrade.START_GOLD)
 	earned_rp = 0
+	light_scale = GameC.level_data[_level].get("light_scale", 1.0)
 	get_tree().change_scene_to_file(GameC.level_data[_level]["scene"])
 
 ## Leaves the level (win, loss or quit), banking earned RP exactly once.

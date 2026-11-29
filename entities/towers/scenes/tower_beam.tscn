@@ -40,10 +40,6 @@ wait_time = 3.0
 wait_time = 1.5
 one_shot = true
 
-[node name="DisableBeamDelay" type="Timer" parent="."]
-wait_time = 0.2
-one_shot = true
-
 [node name="TextureProgressBar" type="TextureProgressBar" parent="."]
 offset_left = 11.0
 offset_top = -17.0
