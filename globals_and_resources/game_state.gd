@@ -22,7 +22,7 @@ const RESOLUTION_SIZES: Dictionary = {
 var save_enabled: bool = true
 
 var window_mode: WindowMode = WindowMode.WINDOWED
-var resolution: Resolution = Resolution.FIVE_FOURTY_P
+var resolution: Resolution = Resolution.TEN_EIGHTY_P
 var rp: int = 0 # Research points: spent on upgrades and tower unlocks.
 
 ## Upgrade name (GameC.Upgrade key) -> level. Missing means level 1.
