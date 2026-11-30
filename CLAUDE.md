@@ -22,5 +22,6 @@ change you hand back, not once per file.
   only; Godot ignores `tools/`). Change the script and regenerate rather than editing PNGs.
 - The HUD's right column (`RightSide` in `ui/scenes/hud.tscn`) is laid out right-to-left to pin
   it to the screen edge; put new content in a left-to-right child (see `TowerInfoPanel/Content`).
-- Design ideas for later live in `docs/ideas/`.
-- Work happens on the `spruce-up` branch; commit only when asked.
+- Design ideas for later live in `docs/ideas/`. `docs/ideas/rework_plan.md` is the agreed plan
+  for the current rework; follow its decisions (e.g. healers never in groups, Oven has no paths).
+- Work happens on the `rework` branch (cut from `spruce-up`); commit only when asked.

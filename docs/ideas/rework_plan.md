@@ -1,0 +1,259 @@
+# Rework plan
+
+Status: **planned, not started.** Agreed on 2026-11-29. The work happens on the `rework` branch,
+which was cut from `spruce-up` (v0.2.4). Brainstorming that led here is in
+[upgrade_variety.md](upgrade_variety.md); this file is the plan we decided on.
+
+All numbers below are starting points to tune in play, not final values.
+
+## Goals
+
+- Make upgrades interesting, both tower upgrades (gold) and permanent research (RP).
+- Slow down RP: clearing level 1 once currently gives enough RP to unlock almost everything.
+- Slow down gold: you shouldn't have thousands of gold so quickly.
+- Add more enemies and a new tower.
+- Give every attacking tower a choice of two upgrade paths. Paths are free, with no unlock.
+- Make the castle shoot arrows, so it has upgrades too.
+
+## Decisions so far
+
+- **HP and damage ×10** to make room for small upgrades (+15%, armor, burn ticks).
+- **Upgrades bundle several improvements**, and some upgrades have one clear focus (see
+  [Upgrade design rules](#2-upgrade-design-rules)).
+- **Two paths for Archer, Fireball, Zap and Beam.** Paths need no unlock.
+- **The Oven stays as it is.** Paths don't fit it well.
+- **The castle shoots arrows** and can be upgraded.
+- **Healer slimes never come in groups.** Space them out so no healer is in range of another.
+  A clump of healers is a boring damage check.
+- **Gold and RP income come down a lot.** RP is earned from progress, not from kills.
+- **Levels and waves get redone** once the new towers and enemies exist.
+- **Manual abilities** (e.g. "Arrow Volley") are for later. See [Later](#later).
+
+## Where the numbers stand (v0.2.4)
+
+- **Gold:** a level 1 clear pays about 6,300 gold on top of the 250 starting gold. Wave 9 alone
+  pays 1,060.
+- **RP:** the same clear pays 2,195 RP. Unlocking all four towers costs 2,300 in total.
+- **Healer RP:** each healer is worth 30 RP, six times a tank. Wave 9's 8 healers pay more RP
+  than its 90 blue slimes.
+- **The snowball:** the gold research upgrades multiply each other. Fully upgraded, starting gold
+  is 3,400 (13.6×), each wave clear pays 600 and kills pay 2.4×, so level 1 pays about 24,000.
+- **Tiny numbers:** HP and damage are small integers (green slime 1 HP, archer 1 damage, tank
+  20 HP). Every upgrade has to be "+1" or a shorter cooldown, which is part of why upgrades feel
+  flat.
+- **Level 2 healer clumps:** wave 5 has 5 healers in a row and wave 9 has 16. These go away when
+  the waves are redone.
+
+## 1. Foundation (first)
+
+1. **×10 HP and damage.** Multiply every enemy's `hp` and every tower's `damage` by 10, including
+   the bosses. Keep balance identical at first and check with the smoke test.
+2. **Status effect system.** One component on `SlimeBase` that handles timed effects: stun (what
+   zap does today), slow, burn, shield, armor. Most of the paths below depend on it.
+3. **Targeting modes.** First, last, strongest or closest. Per tower, free, picked in the tower
+   panel.
+4. **Data as Resources.** Move tower and enemy definitions out of the big dictionaries in
+   `game_const.gd` into typed Godot Resources (e.g. `TowerDef`, `EnemyDef`, `WaveDef`). They can
+   be edited in the inspector, and paths nest more cleanly than they do in dictionaries. This is
+   the main fix for "adding content takes a while".
+5. **Save conversion.** Existing saves hold thousands of RP on the old scale. Convert them or
+   reset them, and the research levels with them.
+
+## 2. Upgrade design rules
+
+- **Most upgrades bundle two or three improvements**, e.g. "+20% damage, +10% range". Buying one
+  should feel like a real step up, not one number ticking.
+- **Some upgrades have one clear focus**, a single big change with a name, e.g. "Pierce +2" or
+  "Fires 3 arrows". These are the memorable ones; aim for one per path.
+- **Each path has its own role.** The two paths of a tower should answer different problems
+  (single target or swarm, shields or armor), so the choice depends on the level and the wave.
+- **The tower panel shows everything that changes**, and the green "old → new" values appear
+  only while Upgrade is hovered (as it works now).
+
+## 3. Tower paths
+
+Levels 1–2 are shared. At level 3 you choose path A or B, and each path has two levels (3 and 4).
+Choosing one locks the other until you sell the tower.
+
+| Tower | Path A | Path B |
+|---|---|---|
+| Archer | **Sniper**: long range, heavy hits, aims at the strongest slime, ignores armor | **Volley**: fast multi-arrow spread; shreds swarms and shields |
+| Fireball | **Inferno**: leaves burning ground; burning slimes can't be healed | **Meteor**: big, slow blast that knocks slimes back along the path |
+| Zap | **Storm**: more chain jumps, longer jump distance | **Overcharge**: longer stun; stunned slimes take +50% damage |
+| Beam | **Focus**: damage ramps up the longer it holds one target (boss killer) | **Prism**: splits into 2–3 beams |
+| Oven | No paths. Stays as it is. | |
+
+Inferno makes healers a counterplay question instead of a damage race.
+
+### Example: Archer on the ×10 scale
+
+| Level | Name | Changes |
+|---|---|---|
+| 1 | — | 10 damage, 80 range, 1 attack every 1.4s, pierce 1 |
+| 2 | Better Bows | damage 12, range 100, cooldown 1.2s (bundle) |
+| 3A | Longbow | damage 30, range 160, cooldown 2.0s, ignores 5 armor, targets strongest by default |
+| 4A | Deadeye | **every 3rd shot deals triple damage** (focus) |
+| 3B | Spread Shot | **fires 3 arrows in a spread** (focus), damage 8 each, cooldown 1.0s |
+| 4B | Quiver | cooldown 0.7s, pierce 2, range 110 (bundle) |
+
+## 4. Castle arrow
+
+- The castle fires an arrow at the slime nearest to it, like a weak level 1 archer with a bit
+  more range. It covers the end of the path and gives early waves some defense, which also lets
+  starting gold be lower.
+- Its upgrades are another place for variety, e.g. a second arrow, burning arrows (cancel
+  healing), longer range, slowing arrows, a big shot every few seconds.
+- Open question: are castle upgrades bought with gold during a level, with RP in the research
+  tree, or both? A sensible split is a few gold upgrades in the level and research options that
+  change how it shoots.
+
+## 5. New tower: Tar Pot
+
+The missing role is slowing slimes down. The Tar Pot lobs tar that slows slimes.
+
+- **Sticky**: stronger, longer slow; leaves tar puddles on the path.
+- **Flammable**: tarred slimes take extra fire damage and the burn spreads between them. Combos
+  with Fireball (and the castle's burning arrows).
+
+Alternative if slowing doesn't feel right: a **Gold Mine** that pays gold at each wave clear,
+with Interest and Bounty paths. It fits the tighter economy (invest now or defend now).
+
+## 6. New enemies
+
+Each one is designed to make a particular path worth picking.
+
+| Enemy | Behavior | Rewards | Punishes |
+|---|---|---|---|
+| **Splitter** | Splits into 3 small slimes when it dies | Meteor, Inferno, Volley | — |
+| **Armored slime** | Flat damage reduction on every hit | Sniper, Focus | Volley, Prism |
+| **Bubble slime** | A shield soaks up the first few hits, however strong | Volley, Prism, Storm | Sniper |
+| **Hopper** | Jumps forward now and then; can't be hit mid-air; breaks the beam's lock | Storm, area damage | Beam |
+| **Brood mother** | Slow; drops green slimes as it walks | Area damage | — |
+| **Gold slime** | Rare and fast; pays a lot of gold if caught | — | — |
+
+Start with the Splitter and the armored/bubble pair. Armored and bubble slimes together force a
+real choice between the two archer paths.
+
+## 7. Gold
+
+Target: about **2,700 gold** for a level 1 clear (start + kills + wave clears) instead of about
+6,500.
+
+- **Kill gold, mostly cut on the swarm slimes:**
+
+  | Slime | Now | Proposed |
+  |---|---|---|
+  | Green | 5 | 2 |
+  | Blue | 10 | 3 |
+  | Black | 10 | 3 |
+  | Tank | 15 | 10 |
+  | Healer | 20 | 10 |
+  | Ice | 25 | 12 |
+
+- **Wave clear award:** 25 + 5 × the wave number, instead of a flat 100.
+- **Remove the gold research upgrades** (start gold, wave clear award, kill award multiplier).
+  They cause the snowball. A couple of one-time "+100 start gold" options can replace them.
+- **Maybe:** refund 100% for a tower sold in the wave it was built, and less afterwards, so
+  placement is a decision.
+
+## 8. RP and research
+
+### Earning RP
+
+RP comes from progress, not kills, so replaying a level never turns into a grind.
+
+- **1 RP the first time you clear each wave** of a level. Losing still counts as progress.
+- **Stars per level:** clear it (1), clear it with the castle at 50% HP or more (2), clear it
+  without taking damage (3). Each star pays 3 RP, once.
+- That makes level 1 worth about 21 RP in total instead of 2,195. The small numbers are on
+  purpose: every point is a decision.
+- **Later:** a hard mode per level with its own stars.
+
+### Research tree
+
+About 25 options costing 1–5 RP each, with a **free respec** so trying out builds is safe.
+
+- **Unlocks:** Fireball, Zap, Beam, Oven, Tar Pot.
+- **Path upgrades** that deepen a path rather than open it (paths are free), e.g. "Inferno
+  burns 2s longer", "Sniper ignores 5 more armor", "Archers start at level 2".
+- **Castle upgrades** (see [Castle arrow](#4-castle-arrow)).
+- **Rule changers:**
+  - Interest: earn 5% of unspent gold at each wave clear, capped.
+  - Second Wind: the castle survives one fatal hit per level.
+  - Early Call: bonus gold for starting the next wave early.
+  - Scout: see the next 2 waves in advance.
+- **A few modest flat ones**, e.g. +5 castle HP or +100 starting gold.
+
+## 9. Waves and levels
+
+Redo both levels after the new towers and enemies are in.
+
+- **Healers never come in groups.** Space them so none is in another's heal range (healers move
+  at 35 px/s with a 90 px heal radius, so 3s+ apart in the same lane).
+- Each wave should test one thing (a swarm, armor, shields, speed) and preview it gently before
+  the hard version, like level 2's wave 3 previews the wave 4 swarm.
+- Mix enemy types so that one path per tower isn't always the right answer.
+
+## Order of work
+
+1. ~~Commit spruce-up and branch off to `rework`.~~ Done.
+2. Foundation: ×10 numbers, status effects, targeting modes, data Resources, save conversion.
+3. Paths for Archer, Fireball, Zap and Beam.
+4. Castle arrow.
+5. Economy, RP and research tree together, since they depend on each other. Tune them once the
+   paths exist.
+6. Splitter and the armored/bubble pair.
+7. Tar Pot.
+8. Redo the waves for both levels.
+
+## Later
+
+- **Manual abilities**, e.g. "Arrow Volley" (click to rain arrows on an area, then a cooldown).
+  More upgrade variety: research could unlock and improve them.
+- **A new level.**
+- **Frost boss.** `SLIME_BOSS_TWO` ("Frozen Monstrosity") is in the data but has no scene yet.
+- **More enemies** from the list above (Hopper, Brood mother, Gold slime).
+- **Hard mode** per level.
+- **Oven paths**, if a good idea comes along.
+- **Sound.** The game has none yet. It needs sound effects (each tower's attack, hits, slime
+  deaths, the castle taking damage, UI clicks, wave start, win and loss) and probably music, plus
+  volume settings in the settings menu.
+
+## Visual fixes
+
+These don't block the rework, but they need doing at some point.
+
+- **Zap chain lightning** looks rough. Redo it in the pixel style, e.g. a jagged bolt that
+  flickers briefly between each pair of slimes in the chain.
+- **Beam** looks rough too. It needs a better line (core plus glow, pixel-sized) to go with the
+  contact particles it already has.
+- **Range circle.** The pale white circle shown for a tower's range (while placing or selecting
+  one) doesn't fit the art. Try a pixel-art outline, e.g. a dashed or dotted ring in the UI
+  colors with a very faint fill.
+
+Code: `entities/projectiles/zap.gd`, `entities/projectiles/beam.gd`, and the range circle's
+`draw_circle(... RANGE_COLOR)` calls in `globals_and_resources/game_manager.gd`. Sprites come from
+`tools/art/projectile_sheets.py`.
+
+## Open questions
+
+- Castle upgrades: gold, RP or both?
+- Tar Pot or Gold Mine as the new tower?
+- Exact refund rule once gold is tight.
+
+## Implementation notes
+
+- **Data:** everything is in `globals_and_resources/game_const.gd` today (`t_data`, `e_data`,
+  `level_wave_data`, `upgrade_data`). `GameC.tower_stats()` and `Tower.stat()` are where paths
+  would plug in if the data stays in dictionaries.
+- **Targeting:** `Tower.get_target()` in `entities/towers/tower_base.gd` picks every target.
+  "First" can use the slime's `progress` along the path (`SlimeBase` extends `PathFollow2D`).
+- **Status effects:** `SlimeBase` has one timed effect today (`is_zapped` + `ZapTimer`). Healing
+  goes through `SlimeBase.heal()`, which is where "burning can't be healed" hooks in.
+- **Economy:** kill gold and RP are awarded in `game_manager.gd` (enemy killed, wave cleared,
+  level won); `LevelState.earned_rp` is banked when the level ends.
+- **Tower panel:** `ui/hud.gd` builds stat rows from `STAT_DISPLAY` and previews the next level
+  while Upgrade is hovered. At level 3 it would show two upgrade buttons, each with its own
+  preview.
+- **Tests:** extend `tests/smoke_test.tscn` so every path, the castle arrow and each new enemy
+  gets exercised.

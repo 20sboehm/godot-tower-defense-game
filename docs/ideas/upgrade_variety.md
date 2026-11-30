@@ -1,6 +1,7 @@
 # Upgrade variety: ideas
 
 Status: **ideas, not started.** Written 2026-11-29 while modernizing the game on the `spruce-up` branch.
+The decided version of these ideas is in [rework_plan.md](rework_plan.md).
 
 ## Where things stand today
 
