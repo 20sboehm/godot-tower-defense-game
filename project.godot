@@ -15,6 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="tower-defense-game"
+config/version="0.2.4"
 run/main_scene="res://ui/scenes/menu_main.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
@@ -25,6 +26,7 @@ SignalBus="*res://globals_and_resources/signal_bus.gd"
 GameC="*res://globals_and_resources/game_const.gd"
 LevelState="*res://globals_and_resources/level_state.gd"
 GameState="*res://globals_and_resources/game_state.gd"
+VersionTag="*res://ui/version_tag.gd"
 
 [debug]
 

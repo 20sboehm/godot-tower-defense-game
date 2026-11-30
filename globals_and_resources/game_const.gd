@@ -439,86 +439,66 @@ var level_wave_data: Dictionary = {
 				"wait_time": 0.2
 			},
 		],
+		# Healers are spread out (~3.5s apart) so they can't heal each other.
 		9: [
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 30,
-				"wait_time": 0.25
-			},
-			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 4,
-				"wait_time": 0.25
-			},
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 30,
-				"wait_time": 0.25
-			},
-			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 4,
-				"wait_time": 0.25
-			},
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 30,
-				"wait_time": 0.25
-			},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 6, "wait_time": 0.25},
 		],
+		# Healers are spread out (~3.5s apart) so they can't heal each other.
 		10: [
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 5,
-				"wait_time": 1.0
-			},
-			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 4,
-				"wait_time": 1.0
-			},
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 5,
-				"wait_time": 1.0
-			},
-			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 4,
-				"wait_time": 1.0
-			},
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 5,
-				"wait_time": 1.0
-			},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 1, "wait_time": 1.0},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
 		],
+		# Healers are spread out (3.5s+ apart) so they can't heal each other.
 		11: [
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 20,
-				"wait_time": 0.7
-			},
-			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 5,
-				"wait_time": 0.4
-			},
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 30,
-				"wait_time": 0.2
-			},
-			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 5,
-				"wait_time": 0.4
-			},
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 30,
-				"wait_time": 0.2
-			},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 4, "wait_time": 0.7},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 4, "wait_time": 0.7},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 4, "wait_time": 0.7},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 4, "wait_time": 0.7},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
+			{"enemy_type": EnemyType.TANK_SLIME, "count": 4, "wait_time": 0.7},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.2},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.2},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.2},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.2},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
+			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.2},
+			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
 		],
 		12: [
 			{
@@ -540,25 +520,16 @@ var level_wave_data: Dictionary = {
 		2: [
 			{
 				"enemy_type": EnemyType.ICE_SLIME,
-				"count": 5,
-				"wait_time": 0.6
-			},
-			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 4,
-				"wait_time": 0.6
-			},
-			{
-				"enemy_type": EnemyType.ICE_SLIME,
-				"count": 5,
+				"count": 10,
 				"wait_time": 0.6
 			},
 		],
+		# A gentler preview of wave 4's black slime swarm.
 		3: [
 			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 10,
-				"wait_time": 0.5
+				"enemy_type": EnemyType.BLACK_SLIME,
+				"count": 20,
+				"wait_time": 0.4
 			},
 		],
 		4: [
@@ -761,7 +732,7 @@ var t_data: Dictionary = {
 				},
 			},
 			3: {
-				"upgrade_cost": 200,
+				"upgrade_cost": 150,
 				"upgrade_desc": "Arrow pierce +1",
 				"stats": {
 					"damage": 1,
@@ -771,7 +742,7 @@ var t_data: Dictionary = {
 				},
 			},
 			4: {
-				"upgrade_cost": 350,
+				"upgrade_cost": 250,
 				"upgrade_desc": "Attack delay -50%",
 				"stats": {
 					"damage": 1,
