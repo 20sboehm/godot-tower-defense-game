@@ -11,7 +11,7 @@ upgrade_desc = "Base stats"
 stats = {
 "atk_cooldown": 3.6,
 "atk_range": 70,
-"damage": 1,
+"damage": 10,
 "zap_count": 3
 }
 
@@ -22,7 +22,7 @@ upgrade_desc = "+2 zap chain"
 stats = {
 "atk_cooldown": 3.6,
 "atk_range": 70,
-"damage": 1,
+"damage": 10,
 "zap_count": 5
 }
 
@@ -33,7 +33,7 @@ upgrade_desc = "Attack delay -40%"
 stats = {
 "atk_cooldown": 2.2,
 "atk_range": 70,
-"damage": 1,
+"damage": 10,
 "zap_count": 5
 }
 

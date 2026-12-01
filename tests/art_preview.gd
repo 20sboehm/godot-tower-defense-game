@@ -111,7 +111,7 @@ func _run() -> void:
 		if slime_sheet:
 			slime.sprite_2d.texture = slime_sheet
 	await wait(10)
-	slimes[-1].take_damage(100)
+	slimes[-1].take_damage(slimes[-1].max_health) # Show the death animation
 
 	var camera: Camera2D = manager.get_node("Camera2D")
 	if zoom > 3:

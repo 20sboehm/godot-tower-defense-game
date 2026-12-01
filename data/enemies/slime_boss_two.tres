@@ -6,7 +6,7 @@
 script = ExtResource("1_qmokl")
 type = 7
 label = "Frozen Monstrosity"
-hp = 2000
+hp = 20000
 speed = 30.0
 tower_damage = 100000
 gold_award = 2000

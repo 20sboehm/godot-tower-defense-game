@@ -46,8 +46,9 @@ All numbers below are starting points to tune in play, not final values.
 
 ## 1. Foundation (first)
 
-1. **×10 HP and damage.** Multiply every enemy's `hp` and every tower's `damage` by 10, including
-   the bosses. Keep balance identical at first and check with the smoke test.
+1. **×10 HP and damage. Done (v0.2.6).** Every enemy's `hp`, every tower's `damage` and the
+   healer's heal amount are ×10, bosses included. Balance is identical. Castle HP and the
+   castle damage slimes deal (`tower_damage`) stay on the old scale.
 2. **Status effect system.** One component on `SlimeBase` that handles timed effects: stun (what
    zap does today), slow, burn, shield, armor. Most of the paths below depend on it.
 3. **Targeting modes.** First, last, strongest or closest. Per tower, free, picked in the tower
@@ -197,7 +198,7 @@ Redo both levels after the new towers and enemies are in.
 ## Order of work
 
 1. ~~Commit spruce-up and branch off to `rework`.~~ Done.
-2. Foundation: ~~data Resources~~ (done), ×10 numbers, status effects, targeting modes.
+2. Foundation: ~~data Resources~~ (done), ~~×10 numbers~~ (done), status effects, targeting modes.
 3. Paths for Archer, Fireball, Zap and Beam.
 4. Castle arrow.
 5. Economy, RP and research tree together, since they depend on each other. Tune them once the

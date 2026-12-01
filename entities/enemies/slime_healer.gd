@@ -1,7 +1,7 @@
 extends SlimeBase
 ## Periodically heals nearby slimes.
 
-const HEAL_AMOUNT: int = 1
+const HEAL_AMOUNT: int = 10
 const HEAL_COOLDOWN: float = 1.5
 const GLOW_COLOR: Color = Color(0.73, 1, 0.7)
 const GLOW_OFF: Color = Color(0.73, 1, 0.7, 0.0)

@@ -11,7 +11,7 @@ upgrade_desc = "Base stats"
 stats = {
 "atk_cooldown": 1.4,
 "atk_range": 80,
-"damage": 1,
+"damage": 10,
 "pierce": 1
 }
 
@@ -22,7 +22,7 @@ upgrade_desc = "Attack range +40%"
 stats = {
 "atk_cooldown": 1.4,
 "atk_range": 112,
-"damage": 1,
+"damage": 10,
 "pierce": 1
 }
 
@@ -33,7 +33,7 @@ upgrade_desc = "Arrow pierce +1"
 stats = {
 "atk_cooldown": 1.4,
 "atk_range": 120,
-"damage": 1,
+"damage": 10,
 "pierce": 2
 }
 
@@ -44,7 +44,7 @@ upgrade_desc = "Attack delay -50%"
 stats = {
 "atk_cooldown": 0.7,
 "atk_range": 120,
-"damage": 1,
+"damage": 10,
 "pierce": 2
 }
 

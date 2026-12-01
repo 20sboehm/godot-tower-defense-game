@@ -11,7 +11,7 @@ upgrade_desc = "Base stats"
 stats = {
 "atk_cooldown": 0.3,
 "atk_range": 70,
-"damage": 1
+"damage": 10
 }
 
 [sub_resource type="Resource" id="Resource_lxmf6"]
@@ -21,17 +21,17 @@ upgrade_desc = "Attack delay -33%"
 stats = {
 "atk_cooldown": 0.2,
 "atk_range": 70,
-"damage": 1
+"damage": 10
 }
 
 [sub_resource type="Resource" id="Resource_0fuho"]
 script = ExtResource("1_j6sr7")
 upgrade_cost = 1200
-upgrade_desc = "Damage +1"
+upgrade_desc = "Damage +10"
 stats = {
 "atk_cooldown": 0.2,
 "atk_range": 70,
-"damage": 2
+"damage": 20
 }
 
 [resource]
