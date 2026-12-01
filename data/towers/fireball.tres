@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="TowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/tower_level.gd" id="1_0xo33"]
+[ext_resource type="PackedScene" path="res://entities/towers/scenes/tower_fireball.tscn" id="2_hm41s"]
+[ext_resource type="Script" path="res://data/tower_def.gd" id="3_a5nra"]
+[ext_resource type="Texture2D" path="res://entities/towers/tower_fireball.png" id="4_ol8hb"]
+
+[sub_resource type="Resource" id="Resource_pr1h6"]
+script = ExtResource("1_0xo33")
+upgrade_desc = "Base stats"
+stats = {
+"atk_cooldown": 2.5,
+"atk_range": 60,
+"damage": 1
+}
+
+[sub_resource type="Resource" id="Resource_2a51o"]
+script = ExtResource("1_0xo33")
+upgrade_cost = 400
+upgrade_desc = "Damage +1"
+stats = {
+"atk_cooldown": 2.5,
+"atk_range": 60,
+"damage": 2
+}
+
+[sub_resource type="Resource" id="Resource_ho6b8"]
+script = ExtResource("1_0xo33")
+upgrade_cost = 600
+upgrade_desc = "Attack delay -40%"
+stats = {
+"atk_cooldown": 1.5,
+"atk_range": 60,
+"damage": 2
+}
+
+[resource]
+script = ExtResource("3_a5nra")
+type = 2
+label = "Fireball Tower"
+description = "Shoots fireballs that deal AOE damage. Strong against dense groups of slimes."
+scene = ExtResource("2_hm41s")
+sprite = ExtResource("4_ol8hb")
+hotkey = 70
+cost = 500
+unlock_rp_cost = 200
+levels = Array[ExtResource("1_0xo33")]([SubResource("Resource_pr1h6"), SubResource("Resource_2a51o"), SubResource("Resource_ho6b8")])

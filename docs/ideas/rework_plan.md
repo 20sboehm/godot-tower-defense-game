@@ -52,12 +52,12 @@ All numbers below are starting points to tune in play, not final values.
    zap does today), slow, burn, shield, armor. Most of the paths below depend on it.
 3. **Targeting modes.** First, last, strongest or closest. Per tower, free, picked in the tower
    panel.
-4. **Data as Resources.** Move tower and enemy definitions out of the big dictionaries in
-   `game_const.gd` into typed Godot Resources (e.g. `TowerDef`, `EnemyDef`, `WaveDef`). They can
-   be edited in the inspector, and paths nest more cleanly than they do in dictionaries. This is
-   the main fix for "adding content takes a while".
-5. **Save conversion.** Existing saves hold thousands of RP on the old scale. Convert them or
-   reset them, and the research levels with them.
+4. **Data as Resources. Done (v0.2.5).** Towers, enemies and levels (with their waves) are
+   typed Resources in `data/` (`TowerDef`, `TowerLevel`, `EnemyDef`, `LevelDef`, `WaveDef`,
+   `SpawnPhase`), edited in the inspector and checked by `GameC` at startup. Permanent upgrades
+   stay in `game_const.gd` until the research tree replaces them.
+
+Save conversion moved to the economy step: it's only needed once RP changes scale.
 
 ## 2. Upgrade design rules
 
@@ -197,11 +197,12 @@ Redo both levels after the new towers and enemies are in.
 ## Order of work
 
 1. ~~Commit spruce-up and branch off to `rework`.~~ Done.
-2. Foundation: ×10 numbers, status effects, targeting modes, data Resources, save conversion.
+2. Foundation: ~~data Resources~~ (done), ×10 numbers, status effects, targeting modes.
 3. Paths for Archer, Fireball, Zap and Beam.
 4. Castle arrow.
 5. Economy, RP and research tree together, since they depend on each other. Tune them once the
-   paths exist.
+   paths exist. Includes converting or resetting existing saves, which hold thousands of RP on
+   the old scale.
 6. Splitter and the armored/bubble pair.
 7. Tar Pot.
 8. Redo the waves for both levels.
@@ -243,9 +244,9 @@ Code: `entities/projectiles/zap.gd`, `entities/projectiles/beam.gd`, and the ran
 
 ## Implementation notes
 
-- **Data:** everything is in `globals_and_resources/game_const.gd` today (`t_data`, `e_data`,
-  `level_wave_data`, `upgrade_data`). `GameC.tower_stats()` and `Tower.stat()` are where paths
-  would plug in if the data stays in dictionaries.
+- **Data:** towers, enemies and levels are Resources in `data/`; `GameC` loads them and still
+  holds `upgrade_data`. Paths plug into `TowerDef` (`stats()`, `upgrade_cost()`, `max_level()`)
+  and `Tower.stat()`.
 - **Targeting:** `Tower.get_target()` in `entities/towers/tower_base.gd` picks every target.
   "First" can use the slime's `progress` along the path (`SlimeBase` extends `PathFollow2D`).
 - **Status effects:** `SlimeBase` has one timed effect today (`is_zapped` + `ZapTimer`). Healing

@@ -23,13 +23,13 @@ func _on_spawn_timer_timeout() -> void:
 		spawn_timer.stop()
 		return
 
-	var wave_data: Array = GameC.level_wave_data[LevelState.level][LevelState.wave]
-	var phase_data: Dictionary = wave_data[phase]
+	var wave_data: Array[SpawnPhase] = GameC.level(LevelState.level).wave_phases(LevelState.wave)
+	var phase_data: SpawnPhase = wave_data[phase]
 
 	if remaining_enemies == 0: # Starting a new phase
-		remaining_enemies = phase_data["count"]
-		enemy_type = phase_data["enemy_type"]
-		spawn_timer.start(phase_data["wait_time"])
+		remaining_enemies = phase_data.count
+		enemy_type = phase_data.enemy_type
+		spawn_timer.start(phase_data.wait_time)
 
 	spawn_enemy(enemy_type)
 
@@ -44,11 +44,11 @@ func _on_spawn_timer_timeout() -> void:
 		SignalBus.done_spawning.emit()
 
 func spawn_enemy(e_type: GameC.EnemyType) -> void:
-	var scene_path: String = GameC.e_data[e_type]["scene"]
-	if scene_path == "":
+	var scene: PackedScene = GameC.enemy(e_type).scene
+	if scene == null:
 		push_error("Can't spawn %s: it has no scene" % GameC.EnemyType.find_key(e_type))
 		return
-	var slime: SlimeBase = load(scene_path).instantiate()
+	var slime: SlimeBase = scene.instantiate()
 
 	# Spread slimes slightly so groups don't stack on one line.
 	var offset: int = generate_offset()

@@ -4,7 +4,7 @@ Different towers, enemies, upgrades, saving and loading, etc.
 
 # Adding content
 
-All game data lives in `globals_and_resources/game_const.gd` (the `GameC` autoload). Its header lists what to add for a new tower, enemy, level or upgrade. Menus and the HUD build their buttons from that data.
+Towers, enemies and levels are Resource files in `data/towers/`, `data/enemies/` and `data/levels/`; open one in Godot to edit it in the inspector. Each level's file holds its waves. Permanent upgrades are still in `globals_and_resources/game_const.gd` (the `GameC` autoload), whose header lists what to add for a new tower, enemy, level or upgrade. Menus and the HUD build their buttons from that data, and `GameC` checks every data file at startup.
 
 # Smoke test
 

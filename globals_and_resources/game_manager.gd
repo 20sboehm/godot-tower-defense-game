@@ -16,7 +16,7 @@ var selected_tower_blueprint: GameC.TowerType = GameC.TowerType.NONE:
 		LevelState.is_building = new_selection != GameC.TowerType.NONE
 		icon.visible = LevelState.is_building
 		if LevelState.is_building:
-			var texture: Texture2D = load(GameC.t_data[new_selection]["sprite"])
+			var texture: Texture2D = GameC.tower(new_selection).sprite
 			icon.texture = texture
 			icon.hframes = roundi(float(texture.get_width()) / texture.get_height()) # One square frame per level
 			icon.position = calc_grid_pos(get_global_mouse_position())
@@ -70,7 +70,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Builds a tower if it's affordable and the spot is free. Returns the tower, or null.
 func try_build_tower(t_type: GameC.TowerType, tower_pos: Vector2) -> Tower:
-	var cost: int = GameC.t_data[t_type]["cost"]
+	var cost: int = GameC.tower(t_type).cost
 	if LevelState.gold < cost or not is_buildable(tower_pos):
 		return null
 
@@ -101,7 +101,7 @@ func _draw() -> void:
 		return
 
 	var pos: Vector2 = calc_grid_pos(get_global_mouse_position())
-	draw_circle(pos, GameC.tower_stats(selected_tower_blueprint, 1)["atk_range"], RANGE_COLOR)
+	draw_circle(pos, GameC.tower(selected_tower_blueprint).stats(1)["atk_range"], RANGE_COLOR)
 
 	# A 4x4 grid around the cursor, with the tower's 2x2 footprint colored by whether it's buildable.
 	for i in range(-1, 2):
@@ -153,7 +153,7 @@ func wave_over() -> void:
 		return
 	LevelState.gold += GameC.upgrade_value(GameC.Upgrade.WAVE_CLEAR_AWARD)
 
-	if LevelState.wave >= GameC.level_wave_count(LevelState.level):
+	if LevelState.wave >= GameC.level(LevelState.level).wave_count():
 		end_level(true)
 	else:
 		LevelState.wave += 1
@@ -174,8 +174,8 @@ func end_level(won: bool) -> void:
 
 func _on_enemy_killed(enemy: GameC.EnemyType) -> void:
 	var kill_award_mult: float = GameC.upgrade_value(GameC.Upgrade.ENEMY_KILL_AWARD_MULTIPLIER)
-	LevelState.gold += int(GameC.e_data[enemy]["gold_award"] * kill_award_mult)
-	LevelState.earned_rp += GameC.e_data[enemy]["rp_award"]
+	LevelState.gold += int(GameC.enemy(enemy).gold_award * kill_award_mult)
+	LevelState.earned_rp += GameC.enemy(enemy).rp_award
 
 ## ---------------------------------------
 ## ---------- SELECTION / UPGRADES ----------
@@ -218,18 +218,18 @@ func _on_sell_tower() -> void:
 ## Prints the gold you'd have at the start of each wave without spending any.
 func debug_print_gold_per_wave() -> void:
 	var gold: int = LevelState.gold
-	var waves: Dictionary = GameC.level_wave_data[LevelState.level]
-	for wave in range(1, waves.size() + 1):
+	var level: LevelDef = GameC.level(LevelState.level)
+	for wave in range(1, level.wave_count() + 1):
 		print("Wave %d: %d gold" % [wave, gold])
 		gold += GameC.upgrade_value(GameC.Upgrade.WAVE_CLEAR_AWARD)
-		for phase: Dictionary in waves[wave]:
-			gold += phase["count"] * GameC.e_data[phase["enemy_type"]]["gold_award"]
+		for phase: SpawnPhase in level.wave_phases(wave):
+			gold += phase.count * GameC.enemy(phase.enemy_type).gold_award
 
 ## Prints the total slime HP in each wave.
 func debug_print_hp_per_wave() -> void:
-	var waves: Dictionary = GameC.level_wave_data[LevelState.level]
-	for wave in range(1, waves.size() + 1):
+	var level: LevelDef = GameC.level(LevelState.level)
+	for wave in range(1, level.wave_count() + 1):
 		var hp_sum: int = 0
-		for phase: Dictionary in waves[wave]:
-			hp_sum += phase["count"] * GameC.e_data[phase["enemy_type"]]["hp"]
+		for phase: SpawnPhase in level.wave_phases(wave):
+			hp_sum += phase.count * GameC.enemy(phase.enemy_type).hp
 		print("Wave %d: %d HP" % [wave, hp_sum])

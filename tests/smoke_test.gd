@@ -22,12 +22,12 @@ func _run() -> void:
 	test_corrupt_save_is_rejected()
 
 	# Unlock everything in memory only.
-	GameState.highest_level_cleared = GameC.level_data.size()
+	GameState.highest_level_cleared = GameC.level_count()
 	for t_type in GameC.tower_types():
 		GameState.unlocked_towers.append(GameC.TowerType.find_key(t_type))
 
 	await test_menus()
-	for level: int in GameC.level_data:
+	for level in range(1, GameC.level_count() + 1):
 		await test_level_win(level)
 	await test_level_loss()
 
@@ -92,7 +92,7 @@ func test_menus() -> void:
 	print("Menus")
 	var level_select: Node = await change_scene("res://ui/scenes/menu_level_select.tscn")
 	var level_buttons: Array[Node] = level_select.find_children("Level*Button", "Button", true, false)
-	check(level_buttons.size() == GameC.level_data.size(), "level select has one button per level")
+	check(level_buttons.size() == GameC.level_count(), "level select has one button per level")
 
 	var unlocks: Node = await change_scene("res://ui/scenes/menu_tower_unlocks.tscn")
 	var unlock_panels: int = unlocks.find_children("*", "Panel", false, false).size()
@@ -163,8 +163,8 @@ func check_slimes_upright(manager: Node) -> void:
 	var spawner: Node = manager.find_child("Spawner", true, false)
 	var path: Path2D = manager.find_child("EnemyPath", true, false)
 	var tilted: PackedStringArray = []
-	for e_type: GameC.EnemyType in GameC.e_data:
-		if GameC.e_data[e_type]["scene"] == "":
+	for e_type: GameC.EnemyType in GameC.enemy_types():
+		if GameC.enemy(e_type).scene == null:
 			continue
 		spawner.spawn_enemy(e_type)
 		await wait_frames(2)

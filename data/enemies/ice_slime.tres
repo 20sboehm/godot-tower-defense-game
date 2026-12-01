@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="PackedScene" path="res://entities/enemies/scenes/slime_ice.tscn" id="1_2tdn7"]
+[ext_resource type="Script" path="res://data/enemy_def.gd" id="2_m8uk2"]
+
+[resource]
+script = ExtResource("2_m8uk2")
+type = 4
+label = "Ice Slime"
+scene = ExtResource("1_2tdn7")
+hp = 8
+speed = 40.0
+tower_damage = 5
+gold_award = 25
+rp_award = 20

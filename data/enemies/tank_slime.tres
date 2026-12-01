@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="PackedScene" path="res://entities/enemies/scenes/slime_tank.tscn" id="1_p5gmx"]
+[ext_resource type="Script" path="res://data/enemy_def.gd" id="2_k5u8u"]
+
+[resource]
+script = ExtResource("2_k5u8u")
+type = 2
+label = "Tank Slime"
+scene = ExtResource("1_p5gmx")
+hp = 20
+speed = 35.0
+tower_damage = 5
+gold_award = 15
+rp_award = 5

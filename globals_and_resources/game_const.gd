@@ -1,13 +1,17 @@
 extends Node
-## All game data lives here: towers, enemies, levels, waves and upgrades.
+## Game data: towers, enemies and levels are Resources in data/; permanent upgrades are below.
 ##
 ## Adding content:
-##   Tower:  add a TowerType, an entry in t_data, and its scene. The HUD and unlock menu pick it up.
-##   Enemy:  add an EnemyType, an entry in e_data, and its scene. Basic enemies can use
-##           slime_base.gd directly with `enemy_type` set in the inspector.
-##   Level:  add an entry in level_data (scene, icon) and its waves in level_wave_data.
+##   Tower:  add a TowerType, a TowerDef .tres in data/towers/, and the tower's scene.
+##           The HUD and the unlock menu pick it up.
+##   Enemy:  add an EnemyType, an EnemyDef .tres in data/enemies/, and its scene. Basic enemies
+##           can use slime_base.gd directly with `enemy_type` set in the inspector.
+##   Level:  add a LevelDef .tres in data/levels/ (scene, icon, waves) with the next number.
 ##           Clearing level N unlocks level N + 1.
 ##   Upgrade: add an Upgrade and an entry in upgrade_data. The upgrade menu picks it up.
+##
+## The .tres files store enum values as numbers, so only ever add new enum values at the end.
+## Every file in data/ is checked at startup; problems show up as errors in the Output panel.
 ##
 ## Physics layers: enemies and projectiles use layer 1, towers use layer 2.
 
@@ -38,54 +42,78 @@ enum Upgrade {
 	CASTLE_HEALTH,
 }
 
+const TOWER_DIR: String = "res://data/towers"
+const ENEMY_DIR: String = "res://data/enemies"
+const LEVEL_DIR: String = "res://data/levels"
+
 ## Fraction of a tower's total cost refunded when it is sold.
 const SELL_REFUND: float = 0.8
 
-## Levels, in unlock order. Waves are in level_wave_data under the same key.
-var level_data: Dictionary = {
-	# light_scale: brightness of every glow (towers, fire, heals) on that map. Bright maps
-	# like snow need less, or additive light washes them out.
-	1: {
-		"label": "Forest",
-		"scene": "res://levels/level_1.tscn",
-		"icon": "res://ui/icon_forest.PNG",
-		"light_scale": 1.0,
-	},
-	2: {
-		"label": "Snow",
-		"scene": "res://levels/level_2.tscn",
-		"icon": "res://ui/icon_snow.PNG",
-		"light_scale": 0.45,
-	},
-}
+var _towers: Dictionary[TowerType, TowerDef] = {}
+var _enemies: Dictionary[EnemyType, EnemyDef] = {}
+var _levels: Array[LevelDef] = [] # Level 1 first
+
+## Loaded here rather than in _ready so other autoloads can use the data in their own _ready.
+func _init() -> void:
+	for res: Resource in _load_dir(TOWER_DIR):
+		var def: TowerDef = res as TowerDef
+		if not _check(def != null, "%s is not a TowerDef" % res.resource_path):
+			continue
+		if _check(def.type not in _towers, "Two towers have type %s" % TowerType.find_key(def.type)):
+			_towers[def.type] = def
+	for res: Resource in _load_dir(ENEMY_DIR):
+		var def: EnemyDef = res as EnemyDef
+		if not _check(def != null, "%s is not an EnemyDef" % res.resource_path):
+			continue
+		if _check(def.type not in _enemies, "Two enemies have type %s" % EnemyType.find_key(def.type)):
+			_enemies[def.type] = def
+	for res: Resource in _load_dir(LEVEL_DIR):
+		var def: LevelDef = res as LevelDef
+		if _check(def != null, "%s is not a LevelDef" % res.resource_path):
+			_levels.append(def)
+	_levels.sort_custom(func(a: LevelDef, b: LevelDef) -> bool: return a.number < b.number)
+	_validate_data()
+
+func _load_dir(dir: String) -> Array[Resource]:
+	var resources: Array[Resource] = []
+	for file: String in ResourceLoader.list_directory(dir):
+		if file.get_extension() in ["tres", "res"]:
+			resources.append(load(dir.path_join(file)))
+	return resources
 
 ## ---------------------------
 ## ---------- LOOKUPS ----------
 ## ---------------------------
 
-func tower_stats(t_type: TowerType, lvl: int) -> Dictionary:
-	return t_data[t_type]["lvl_data"][lvl]["stats"]
+func tower(t_type: TowerType) -> TowerDef:
+	return _towers[t_type]
 
-func tower_max_level(t_type: TowerType) -> int:
-	return t_data[t_type]["lvl_data"].size()
+func enemy(e_type: EnemyType) -> EnemyDef:
+	return _enemies[e_type]
 
-## Total gold spent on a tower of this type and level (build cost plus upgrades).
-func tower_total_cost(t_type: TowerType, lvl: int) -> int:
-	var total: int = t_data[t_type]["cost"]
-	for upgrade_lvl in range(2, lvl + 1):
-		total += t_data[t_type]["lvl_data"][upgrade_lvl]["upgrade_cost"]
-	return total
+## Levels are numbered from 1.
+func level(number: int) -> LevelDef:
+	return _levels[number - 1]
 
-func tower_sell_value(t_type: TowerType, lvl: int) -> int:
-	return int(tower_total_cost(t_type, lvl) * SELL_REFUND)
+func level_count() -> int:
+	return _levels.size()
 
 ## Towers in display order (enum order), without NONE.
 func tower_types() -> Array[TowerType]:
 	var types: Array[TowerType] = []
-	for t_type: TowerType in t_data:
-		types.append(t_type)
+	types.assign(_towers.keys())
 	types.sort()
 	return types
+
+## Enemies in enum order, including ones without a scene yet.
+func enemy_types() -> Array[EnemyType]:
+	var types: Array[EnemyType] = []
+	types.assign(_enemies.keys())
+	types.sort()
+	return types
+
+func tower_sell_value(t_type: TowerType, lvl: int) -> int:
+	return int(tower(t_type).total_cost(lvl) * SELL_REFUND)
 
 func upgrade_value(upgrade: Upgrade) -> Variant:
 	return upgrade_data[upgrade]["lvl_data"][GameState.get_upgrade_level(upgrade)]["value"]
@@ -93,33 +121,45 @@ func upgrade_value(upgrade: Upgrade) -> Variant:
 func upgrade_max_level(upgrade: Upgrade) -> int:
 	return upgrade_data[upgrade]["lvl_data"].size()
 
-func level_wave_count(level: int) -> int:
-	return level_wave_data[level].size()
+## ---------------------------
+## ---------- CHECKS ----------
+## ---------------------------
 
-func _ready() -> void:
-	_validate_data()
+## Pushes an error if `condition` is false. Returns `condition`.
+func _check(condition: bool, message: String) -> bool:
+	if not condition:
+		push_error("Game data: " + message)
+	return condition
 
-## Catch missing scenes or sprites at startup instead of mid-level.
+## Catches missing or broken data at startup instead of mid-level.
 func _validate_data() -> void:
-	for e_type: EnemyType in e_data:
-		var path: String = e_data[e_type].get("scene", "")
-		if path == "":
-			continue # Enemy without a scene yet (can't be used in waves).
-		if not ResourceLoader.exists(path):
-			push_error("Enemy %s: scene not found at %s" % [EnemyType.find_key(e_type), path])
-	for t_type: TowerType in t_data:
-		for key: String in ["scene", "sprite"]:
-			if not ResourceLoader.exists(t_data[t_type][key]):
-				push_error("Tower %s: %s not found at %s" % [TowerType.find_key(t_type), key, t_data[t_type][key]])
-	for level: int in level_data:
-		if not level_wave_data.has(level):
-			push_error("Level %d has no waves in level_wave_data" % level)
-		for wave: int in level_wave_data.get(level, {}):
-			for phase: Dictionary in level_wave_data[level][wave]:
-				if e_data[phase["enemy_type"]].get("scene", "") == "":
-					push_error("Level %d wave %d uses %s, which has no scene" \
-						% [level, wave, EnemyType.find_key(phase["enemy_type"])])
+	for t_type: TowerType in TowerType.values():
+		if t_type != TowerType.NONE:
+			_check(t_type in _towers, "No TowerDef in %s for %s" % [TOWER_DIR, TowerType.find_key(t_type)])
+	for e_type: EnemyType in EnemyType.values():
+		_check(e_type in _enemies, "No EnemyDef in %s for %s" % [ENEMY_DIR, EnemyType.find_key(e_type)])
 
+	for def: TowerDef in _towers.values():
+		var path: String = def.resource_path
+		_check(def.scene != null and def.sprite != null, "%s needs a scene and a sprite" % path)
+		_check(def.max_level() > 0, "%s has no levels" % path)
+		for i in def.levels.size():
+			_check(def.levels[i] != null and not def.levels[i].stats.is_empty(), "%s level %d has no stats" % [path, i + 1])
+
+	for i in _levels.size():
+		var def: LevelDef = _levels[i]
+		var path: String = def.resource_path
+		_check(def.number == i + 1, "Levels must be numbered 1, 2, 3... with no gaps (%s is %d)" % [path, def.number])
+		_check(ResourceLoader.exists(def.scene), "%s: scene not found at %s" % [path, def.scene])
+		_check(not def.waves.is_empty(), "%s has no waves" % path)
+		for wave in range(1, def.waves.size() + 1):
+			var phases: Array[SpawnPhase] = def.wave_phases(wave)
+			_check(not phases.is_empty(), "%s wave %d has no phases" % [path, wave])
+			for phase: SpawnPhase in phases:
+				_check(phase.enemy_type in _enemies and enemy(phase.enemy_type).scene != null,
+					"%s wave %d uses %s, which has no scene" % [path, wave, EnemyType.find_key(phase.enemy_type)])
+
+## Permanent upgrades bought with research points. Each level's value replaces the last.
 var upgrade_data: Dictionary = {
 	Upgrade.START_GOLD: {
 		"label": "Start Gold",
@@ -326,587 +366,3 @@ var upgrade_data: Dictionary = {
 		}
 	}
 }
-
-## level -> wave -> list of phases. Each phase spawns `count` enemies, `wait_time` seconds apart.
-var level_wave_data: Dictionary = {
-	# Level
-	1: {
-		# Wave
-		1: [
-			# Phase
-			{
-				"enemy_type": EnemyType.GREEN_SLIME,
-				"count": 5,
-				"wait_time": 0.6
-			},
-		],
-		2: [
-			{
-				"enemy_type": EnemyType.GREEN_SLIME,
-				"count": 10,
-				"wait_time": 0.6
-			},
-		],
-		3: [
-			{
-				"enemy_type": EnemyType.GREEN_SLIME,
-				"count": 5,
-				"wait_time": 0.6
-			},
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 5,
-				"wait_time": 0.6
-			},
-		],
-		4: [
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 5,
-				"wait_time": 0.6
-			},
-			{
-				"enemy_type": EnemyType.GREEN_SLIME,
-				"count": 5,
-				"wait_time": 0.6
-			},
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 5,
-				"wait_time": 0.6
-			},
-		],
-		5: [
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 20,
-				"wait_time": 0.6
-			},
-		],
-		6: [
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 20,
-				"wait_time": 0.4
-			},
-			{
-				"enemy_type": EnemyType.GREEN_SLIME,
-				"count": 20,
-				"wait_time": 0.2
-			},
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 20,
-				"wait_time": 0.4
-			},
-		],
-		7: [
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 1,
-				"wait_time": 2.0
-			},
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 30,
-				"wait_time": 0.15
-			},
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 1,
-				"wait_time": 2.0
-			},
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 30,
-				"wait_time": 0.15
-			},
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 1,
-				"wait_time": 2.0
-			},
-		],
-		8: [
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 10,
-				"wait_time": 0.3
-			},
-			{
-				"enemy_type": EnemyType.BLUE_SLIME,
-				"count": 30,
-				"wait_time": 0.2
-			},
-		],
-		# Healers are spread out (~3.5s apart) so they can't heal each other.
-		9: [
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.25},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 0.5},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 6, "wait_time": 0.25},
-		],
-		# Healers are spread out (~3.5s apart) so they can't heal each other.
-		10: [
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 1, "wait_time": 1.0},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 2, "wait_time": 1.0},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.5},
-		],
-		# Healers are spread out (3.5s+ apart) so they can't heal each other.
-		11: [
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 4, "wait_time": 0.7},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 4, "wait_time": 0.7},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 4, "wait_time": 0.7},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 4, "wait_time": 0.7},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
-			{"enemy_type": EnemyType.TANK_SLIME, "count": 4, "wait_time": 0.7},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.2},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.2},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.2},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.2},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
-			{"enemy_type": EnemyType.BLUE_SLIME, "count": 12, "wait_time": 0.2},
-			{"enemy_type": EnemyType.HEALER_SLIME, "count": 1, "wait_time": 1.1},
-		],
-		12: [
-			{
-				"enemy_type": EnemyType.SLIME_BOSS_ONE,
-				"count": 1,
-				"wait_time": 1.0
-			}
-		]
-	},
-	2: {
-		1: [
-			# Phase
-			{
-				"enemy_type": EnemyType.ICE_SLIME,
-				"count": 5,
-				"wait_time": 1.0
-			},
-		],
-		2: [
-			{
-				"enemy_type": EnemyType.ICE_SLIME,
-				"count": 10,
-				"wait_time": 0.6
-			},
-		],
-		# A gentler preview of wave 4's black slime swarm.
-		3: [
-			{
-				"enemy_type": EnemyType.BLACK_SLIME,
-				"count": 20,
-				"wait_time": 0.4
-			},
-		],
-		4: [
-			{
-				"enemy_type": EnemyType.BLACK_SLIME,
-				"count": 50,
-				"wait_time": 0.08
-			},
-		],
-		5: [
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 10,
-				"wait_time": 0.6
-			},
-			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 5,
-				"wait_time": 0.4
-			},
-			{
-				"enemy_type": EnemyType.BLACK_SLIME,
-				"count": 25,
-				"wait_time": 0.1
-			},
-		],
-		6: [
-			{
-				"enemy_type": EnemyType.ICE_SLIME,
-				"count": 40,
-				"wait_time": 0.3
-			},
-		],
-		7: [
-			{
-				"enemy_type": EnemyType.ICE_SLIME,
-				"count": 15,
-				"wait_time": 0.3
-			},
-			{
-				"enemy_type": EnemyType.BLACK_SLIME,
-				"count": 80,
-				"wait_time": 0.1
-			},
-		],
-		8: [
-			{
-				"enemy_type": EnemyType.ICE_SLIME,
-				"count": 30,
-				"wait_time": 0.3
-			},
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 50,
-				"wait_time": 0.3
-			},
-		],
-		9: [
-			{
-				"enemy_type": EnemyType.ICE_SLIME,
-				"count": 30,
-				"wait_time": 0.2
-			},
-			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 8,
-				"wait_time": 0.2
-			},
-			{
-				"enemy_type": EnemyType.TANK_SLIME,
-				"count": 30,
-				"wait_time": 0.2
-			},
-			{
-				"enemy_type": EnemyType.HEALER_SLIME,
-				"count": 8,
-				"wait_time": 0.2
-			},
-			{
-				"enemy_type": EnemyType.BLACK_SLIME,
-				"count": 50,
-				"wait_time": 0.05
-			},
-		],
-		10: [
-			{
-				"enemy_type": EnemyType.SLIME_BOSS_ONE,
-				"count": 5,
-				"wait_time": 3.0
-			},
-		],
-	}
-}
-
-## Enemy Data
-var e_data: Dictionary = {
-	EnemyType.GREEN_SLIME: {
-		"hp": 1,
-		"speed": 40,
-		"tower_damage": 1,
-		"label": "Green Slime",
-		"scene": "res://entities/enemies/scenes/slime_green.tscn",
-		"gold_award": 5,
-		"rp_award": 1,
-	},
-	EnemyType.BLUE_SLIME: {
-		"hp": 3,
-		"speed": 50,
-		"tower_damage": 2,
-		"label": "Blue Slime",
-		"scene": "res://entities/enemies/scenes/slime_blue.tscn",
-		"gold_award": 10,
-		"rp_award": 2,
-	},
-	EnemyType.TANK_SLIME: {
-		"hp": 20,
-		"speed": 35,
-		"tower_damage": 5,
-		"label": "Tank Slime",
-		"scene": "res://entities/enemies/scenes/slime_tank.tscn",
-		"gold_award": 15,
-		"rp_award": 5,
-	},
-	EnemyType.HEALER_SLIME: {
-		"hp": 7,
-		"speed": 35,
-		"tower_damage": 1,
-		"label": "Healer Slime",
-		"scene": "res://entities/enemies/scenes/slime_healer.tscn",
-		"gold_award": 20,
-		"rp_award": 30,
-	},
-	EnemyType.ICE_SLIME: {
-		"hp": 8,
-		"speed": 40,
-		"tower_damage": 5,
-		"label": "Ice Slime",
-		"scene": "res://entities/enemies/scenes/slime_ice.tscn",
-		"gold_award": 25,
-		"rp_award": 20,
-	},
-	EnemyType.BLACK_SLIME: {
-		"hp": 5,
-		"speed": 60,
-		"tower_damage": 3,
-		"label": "Black Slime",
-		"scene": "res://entities/enemies/scenes/slime_black.tscn",
-		"gold_award": 10,
-		"rp_award": 5,
-	},
-	EnemyType.SLIME_BOSS_ONE: {
-		"hp": 600,
-		"speed": 20,
-		"tower_damage": 100000,
-		"label": "Gelatinous Terror",
-		"scene": "res://entities/enemies/scenes/slime_boss_1.tscn",
-		"gold_award": 500,
-		"rp_award": 500,
-	},
-	EnemyType.SLIME_BOSS_TWO: {
-		"hp": 2000,
-		"speed": 30,
-		"tower_damage": 100000,
-		"label": "Frozen Monstrosity",
-		"scene": "", # TODO: no scene yet
-		"gold_award": 2000,
-		"rp_award": 1500,
-	},
-}
-
-## Tower Data
-var t_data: Dictionary = {
-	TowerType.ARCHER: {
-		"scene": "res://entities/towers/scenes/tower_archer.tscn",
-		"sprite": "res://entities/towers/tower_archer.png",
-		"hotkey": KEY_A,
-		"description": "Shoots arrows at the closest slime. Upgrades add range, pierce and attack speed.",
-		"cost": 200,
-		"unlock_rp_cost": 0,
-		"label": "Archer Tower",
-		"lvl_data": {
-			1: {
-				"upgrade_cost": 0,
-				"upgrade_desc": "Base stats",
-				"stats": {
-					"damage": 1,
-					"atk_range": 80,
-					"atk_cooldown": 1.4,
-					"pierce": 1,
-				},
-			},
-			2: {
-				"upgrade_cost": 100,
-				"upgrade_desc": "Attack range +40%",
-				"stats": {
-					"damage": 1,
-					"atk_range": 112,
-					"atk_cooldown": 1.4,
-					"pierce": 1,
-				},
-			},
-			3: {
-				"upgrade_cost": 150,
-				"upgrade_desc": "Arrow pierce +1",
-				"stats": {
-					"damage": 1,
-					"atk_range": 120,
-					"atk_cooldown": 1.4,
-					"pierce": 2,
-				},
-			},
-			4: {
-				"upgrade_cost": 250,
-				"upgrade_desc": "Attack delay -50%",
-				"stats": {
-					"damage": 1,
-					"atk_range": 120,
-					"atk_cooldown": 0.7,
-					"pierce": 2,
-				},
-			},
-		},
-	},
-	TowerType.FIREBALL: {
-		"scene": "res://entities/towers/scenes/tower_fireball.tscn",
-		"sprite": "res://entities/towers/tower_fireball.png",
-		"hotkey": KEY_F,
-		"description": "Shoots fireballs that deal AOE damage. Strong against dense groups of slimes.",
-		"cost": 500,
-		"unlock_rp_cost": 200,
-		"label": "Fireball Tower",
-		"lvl_data": {
-			1: {
-				"upgrade_cost": 0,
-				"upgrade_desc": "Base stats",
-				"stats": {
-					"damage": 1,
-					"atk_range": 60,
-					"atk_cooldown": 2.5,
-				},
-			},
-			2: {
-				"upgrade_cost": 400,
-				"upgrade_desc": "Damage +1",
-				"stats": {
-					"damage": 2,
-					"atk_range": 60,
-					"atk_cooldown": 2.5,
-				},
-			},
-			3: {
-				"upgrade_cost": 600,
-				"upgrade_desc": "Attack delay -40%",
-				"stats": {
-					"damage": 2,
-					"atk_range": 60,
-					"atk_cooldown": 1.5,
-				},
-			},
-		},
-	},
-	TowerType.ZAP: {
-		"scene": "res://entities/towers/scenes/tower_zap.tscn",
-		"sprite": "res://entities/towers/tower_zap.png",
-		"hotkey": KEY_Z,
-		"description": "Zaps enemies, pausing their movement and ability cooldowns for a short time.",
-		"cost": 350,
-		"unlock_rp_cost": 500,
-		"label": "Zap Tower",
-		"lvl_data": {
-			1: {
-				"upgrade_cost": 0,
-				"upgrade_desc": "Base stats",
-				"stats": {
-					"damage": 1,
-					"atk_range": 70,
-					"atk_cooldown": 3.6,
-					"zap_count": 3,
-				},
-			},
-			2: {
-				"upgrade_cost": 250,
-				"upgrade_desc": "+2 zap chain",
-				"stats": {
-					"damage": 1,
-					"atk_range": 70,
-					"atk_cooldown": 3.6,
-					"zap_count": 5,
-				},
-			},
-			3: {
-				"upgrade_cost": 450,
-				"upgrade_desc": "Attack delay -40%",
-				"stats": {
-					"damage": 1,
-					"atk_range": 70,
-					"atk_cooldown": 2.2,
-					"zap_count": 5,
-				},
-			},
-		},
-	},
-	TowerType.BEAM: {
-		"scene": "res://entities/towers/scenes/tower_beam.tscn",
-		"sprite": "res://entities/towers/tower_beam.png",
-		"hotkey": KEY_B,
-		"description": "Deals rapid damage to a single target. Can instantly switch targets.",
-		"cost": 1100,
-		"unlock_rp_cost": 1000,
-		"label": "Beam Tower",
-		"lvl_data": {
-			1: {
-				"upgrade_cost": 0,
-				"upgrade_desc": "Base stats",
-				"stats": {
-					"damage": 1,
-					"atk_range": 70,
-					"atk_cooldown": 0.3,
-				},
-			},
-			2: {
-				"upgrade_cost": 650,
-				"upgrade_desc": "Attack delay -33%",
-				"stats": {
-					"damage": 1,
-					"atk_range": 70,
-					"atk_cooldown": 0.2,
-				},
-			},
-			3: {
-				"upgrade_cost": 1200,
-				"upgrade_desc": "Damage +1",
-				"stats": {
-					"damage": 2,
-					"atk_range": 70,
-					"atk_cooldown": 0.2,
-				},
-			},
-		},
-	},
-	TowerType.OVEN: {
-		"scene": "res://entities/towers/scenes/tower_oven.tscn",
-		"sprite": "res://entities/towers/tower_oven.png",
-		"hotkey": KEY_O,
-		"description": "Disperses heat waves that speed up nearby towers by 50% for a brief time. Removes frost.",
-		"cost": 300,
-		"unlock_rp_cost": 600,
-		"label": "Oven",
-		"lvl_data": {
-			1: {
-				"upgrade_cost": 0,
-				"upgrade_desc": "Base stats",
-				"stats": {
-					"atk_range": 40,
-					"atk_cooldown": 4.0,
-					"boost_length": 1.5,
-				},
-			},
-			2: {
-				"upgrade_cost": 150,
-				"upgrade_desc": "Heat wave delay -25%",
-				"stats": {
-					"atk_range": 40,
-					"atk_cooldown": 3.0,
-					"boost_length": 1.5,
-				},
-			},
-			3: {
-				"upgrade_cost": 400,
-				"upgrade_desc": "Heat wave radius +50%",
-				"stats": {
-					"atk_range": 60,
-					"atk_cooldown": 3.0,
-					"boost_length": 1.5,
-				},
-			},
-		},
-	},
-}
-

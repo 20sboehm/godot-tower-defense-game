@@ -68,7 +68,7 @@ func _run() -> void:
 	var hud_node: Node = manager.find_child("HUD", true, false)
 	var spot_index: int = 0
 	for t_type in GameC.tower_types():
-		for lvl in [1, GameC.tower_max_level(t_type)]:
+		for lvl in [1, GameC.tower(t_type).max_level()]:
 			var tower: Tower = null
 			while tower == null and spot_index < points.size():
 				tower = manager.try_build_tower(t_type, manager.calc_grid_pos(

@@ -19,11 +19,11 @@ static var _cache: Dictionary = {}
 
 ## One frame of a horizontal sprite sheet with square frames, enlarged by a whole number so the
 ## pixels stay sharp. Cached, since every HUD rebuild would otherwise redo the work.
-static func sprite_frame(sheet_path: String, frame: int, scale: int) -> Texture2D:
-	var key: String = "%s:%d:%d" % [sheet_path, frame, scale]
+static func sprite_frame(sheet_texture: Texture2D, frame: int, scale: int) -> Texture2D:
+	var key: String = "%s:%d:%d" % [sheet_texture.resource_path, frame, scale]
 	if key in _cache:
 		return _cache[key]
-	var sheet: Image = load(sheet_path).get_image()
+	var sheet: Image = sheet_texture.get_image()
 	var size: int = sheet.get_height()
 	var image: Image = sheet.get_region(Rect2i(frame * size, 0, size, size))
 	image.resize(size * scale, size * scale, Image.INTERPOLATE_NEAREST)

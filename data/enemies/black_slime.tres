@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="PackedScene" path="res://entities/enemies/scenes/slime_black.tscn" id="1_irn0n"]
+[ext_resource type="Script" path="res://data/enemy_def.gd" id="2_my2cv"]
+
+[resource]
+script = ExtResource("2_my2cv")
+type = 5
+label = "Black Slime"
+scene = ExtResource("1_irn0n")
+hp = 5
+speed = 60.0
+tower_damage = 3
+gold_award = 10
+rp_award = 5

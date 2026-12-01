@@ -32,11 +32,11 @@ func _init() -> void:
 func _ready() -> void:
 	hitbox.add_to_group("slime")
 
-	var data: Dictionary = GameC.e_data[enemy_type]
-	max_health = data["hp"]
+	var data: EnemyDef = GameC.enemy(enemy_type)
+	max_health = data.hp
 	health = max_health
-	speed = data["speed"]
-	tower_damage = data["tower_damage"]
+	speed = data.speed
+	tower_damage = data.tower_damage
 
 	if health_bar:
 		BarStyle.apply_health(health_bar)

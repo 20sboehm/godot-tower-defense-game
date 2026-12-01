@@ -1,5 +1,5 @@
 extends Control
-## One button per level in GameC.level_data. Level N unlocks when level N - 1 is cleared.
+## One button per level in data/levels/. Level N unlocks when level N - 1 is cleared.
 
 const BUTTON_SPACING: float = 416
 
@@ -13,19 +13,18 @@ func _ready() -> void:
 
 ## Lays the buttons out in a row centered where the template's pair of buttons used to be.
 func create_level_buttons() -> void:
-	var levels: Array = GameC.level_data.keys()
-	levels.sort()
-	var row_width: float = levels.size() * BUTTON_SPACING - (BUTTON_SPACING - level_button_template.size.x)
+	var count: int = GameC.level_count()
+	var row_width: float = count * BUTTON_SPACING - (BUTTON_SPACING - level_button_template.size.x)
 	var row_center: float = level_button_template.position.x + BUTTON_SPACING / 2 + level_button_template.size.x / 2
 	var start_x: float = row_center - row_width / 2
-	
-	for i in levels.size():
-		var level: int = levels[i]
+
+	for i in count:
+		var level: int = i + 1
 		var button: Button = level_button_template.duplicate()
 		button.unique_name_in_owner = false
 		button.name = "Level%dButton" % level
 		button.position.x = start_x + i * BUTTON_SPACING
-		button.icon = load(GameC.level_data[level]["icon"])
+		button.icon = GameC.level(level).icon
 		if GameState.is_level_unlocked(level):
 			button.text = "Start Level %d" % level
 			button.button_down.connect(LevelState.start_level.bind(level))

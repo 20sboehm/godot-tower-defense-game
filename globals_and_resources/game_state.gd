@@ -67,14 +67,14 @@ func buy_upgrade(upgrade: GameC.Upgrade) -> bool:
 	return true
 
 func is_tower_unlocked(t_type: GameC.TowerType) -> bool:
-	return GameC.t_data[t_type]["unlock_rp_cost"] == 0 \
+	return GameC.tower(t_type).unlock_rp_cost == 0 \
 		or GameC.TowerType.find_key(t_type) in unlocked_towers
 
 ## Unlocks a tower with RP. Returns whether it was unlocked.
 func buy_tower_unlock(t_type: GameC.TowerType) -> bool:
 	if is_tower_unlocked(t_type):
 		return false
-	if not spend_rp(GameC.t_data[t_type]["unlock_rp_cost"]):
+	if not spend_rp(GameC.tower(t_type).unlock_rp_cost):
 		return false
 	unlocked_towers.append(GameC.TowerType.find_key(t_type))
 	save_game()

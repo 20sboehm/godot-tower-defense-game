@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="PackedScene" path="res://entities/enemies/scenes/slime_boss_1.tscn" id="1_tvvdb"]
+[ext_resource type="Script" path="res://data/enemy_def.gd" id="2_4k5gh"]
+
+[resource]
+script = ExtResource("2_4k5gh")
+type = 6
+label = "Gelatinous Terror"
+scene = ExtResource("1_tvvdb")
+hp = 600
+speed = 20.0
+tower_damage = 100000
+gold_award = 500
+rp_award = 500

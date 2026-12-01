@@ -18,13 +18,14 @@ func _ready() -> void:
 func create_tower_panels() -> void:
 	var index: int = 0
 	for t_type in GameC.tower_types():
-		if GameC.t_data[t_type]["unlock_rp_cost"] == 0:
+		var data: TowerDef = GameC.tower(t_type)
+		if data.unlock_rp_cost == 0:
 			continue # Available from the start.
 		var panel: Panel = tower_panel_template.duplicate()
 		panel.unique_name_in_owner = false
 		panel.position += Vector2(index % COLUMNS, floori(float(index) / COLUMNS)) * PANEL_SPACING
-		panel.get_node("Title").text = GameC.t_data[t_type]["label"]
-		panel.get_node("Description").text = GameC.t_data[t_type]["description"]
+		panel.get_node("Title").text = data.label
+		panel.get_node("Description").text = data.description
 		var button: Button = panel.get_node("UnlockButton")
 		button.button_down.connect(func() -> void: GameState.buy_tower_unlock(t_type))
 		unlock_buttons[t_type] = button
@@ -36,7 +37,7 @@ func _process(_delta: float) -> void:
 	research_points.text = "RP: %d" % GameState.rp
 	for t_type: GameC.TowerType in unlock_buttons:
 		var button: Button = unlock_buttons[t_type]
-		var cost: int = GameC.t_data[t_type]["unlock_rp_cost"]
+		var cost: int = GameC.tower(t_type).unlock_rp_cost
 		if GameState.is_tower_unlocked(t_type):
 			button.text = "UNLOCKED"
 			button.disabled = true

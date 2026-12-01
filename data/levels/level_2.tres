@@ -1,0 +1,162 @@
+[gd_resource type="Resource" script_class="LevelDef" format=3]
+
+[ext_resource type="Texture2D" path="res://ui/icon_snow.PNG" id="1_8wi7h"]
+[ext_resource type="Script" path="res://data/level_def.gd" id="2_tewwg"]
+[ext_resource type="Script" path="res://data/wave_def.gd" id="3_5bqiv"]
+[ext_resource type="Script" path="res://data/spawn_phase.gd" id="4_nvlcu"]
+
+[sub_resource type="Resource" id="Resource_grg2g"]
+script = ExtResource("4_nvlcu")
+enemy_type = 4
+count = 5
+
+[sub_resource type="Resource" id="Resource_dsjc4"]
+script = ExtResource("3_5bqiv")
+phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_grg2g")])
+
+[sub_resource type="Resource" id="Resource_chot2"]
+script = ExtResource("4_nvlcu")
+enemy_type = 4
+count = 10
+wait_time = 0.6
+
+[sub_resource type="Resource" id="Resource_d4x70"]
+script = ExtResource("3_5bqiv")
+phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_chot2")])
+
+[sub_resource type="Resource" id="Resource_r6nyh"]
+script = ExtResource("4_nvlcu")
+enemy_type = 5
+count = 20
+wait_time = 0.4
+
+[sub_resource type="Resource" id="Resource_fg383"]
+script = ExtResource("3_5bqiv")
+phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_r6nyh")])
+
+[sub_resource type="Resource" id="Resource_7m04u"]
+script = ExtResource("4_nvlcu")
+enemy_type = 5
+count = 50
+wait_time = 0.08
+
+[sub_resource type="Resource" id="Resource_qbcda"]
+script = ExtResource("3_5bqiv")
+phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_7m04u")])
+
+[sub_resource type="Resource" id="Resource_fbokl"]
+script = ExtResource("4_nvlcu")
+enemy_type = 2
+count = 10
+wait_time = 0.6
+
+[sub_resource type="Resource" id="Resource_er0r8"]
+script = ExtResource("4_nvlcu")
+enemy_type = 3
+count = 5
+wait_time = 0.4
+
+[sub_resource type="Resource" id="Resource_4bnj4"]
+script = ExtResource("4_nvlcu")
+enemy_type = 5
+count = 25
+wait_time = 0.1
+
+[sub_resource type="Resource" id="Resource_xpgji"]
+script = ExtResource("3_5bqiv")
+phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_fbokl"), SubResource("Resource_er0r8"), SubResource("Resource_4bnj4")])
+
+[sub_resource type="Resource" id="Resource_fuqot"]
+script = ExtResource("4_nvlcu")
+enemy_type = 4
+count = 40
+wait_time = 0.3
+
+[sub_resource type="Resource" id="Resource_c3xkt"]
+script = ExtResource("3_5bqiv")
+phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_fuqot")])
+
+[sub_resource type="Resource" id="Resource_uo77s"]
+script = ExtResource("4_nvlcu")
+enemy_type = 4
+count = 15
+wait_time = 0.3
+
+[sub_resource type="Resource" id="Resource_rqa2y"]
+script = ExtResource("4_nvlcu")
+enemy_type = 5
+count = 80
+wait_time = 0.1
+
+[sub_resource type="Resource" id="Resource_5e7ks"]
+script = ExtResource("3_5bqiv")
+phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_uo77s"), SubResource("Resource_rqa2y")])
+
+[sub_resource type="Resource" id="Resource_ss4mo"]
+script = ExtResource("4_nvlcu")
+enemy_type = 4
+count = 30
+wait_time = 0.3
+
+[sub_resource type="Resource" id="Resource_72yic"]
+script = ExtResource("4_nvlcu")
+enemy_type = 2
+count = 50
+wait_time = 0.3
+
+[sub_resource type="Resource" id="Resource_ubcj1"]
+script = ExtResource("3_5bqiv")
+phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_ss4mo"), SubResource("Resource_72yic")])
+
+[sub_resource type="Resource" id="Resource_obbtc"]
+script = ExtResource("4_nvlcu")
+enemy_type = 4
+count = 30
+wait_time = 0.2
+
+[sub_resource type="Resource" id="Resource_nvj0n"]
+script = ExtResource("4_nvlcu")
+enemy_type = 3
+count = 8
+wait_time = 0.2
+
+[sub_resource type="Resource" id="Resource_2qf0c"]
+script = ExtResource("4_nvlcu")
+enemy_type = 2
+count = 30
+wait_time = 0.2
+
+[sub_resource type="Resource" id="Resource_3pkiu"]
+script = ExtResource("4_nvlcu")
+enemy_type = 3
+count = 8
+wait_time = 0.2
+
+[sub_resource type="Resource" id="Resource_h8xjs"]
+script = ExtResource("4_nvlcu")
+enemy_type = 5
+count = 50
+wait_time = 0.05
+
+[sub_resource type="Resource" id="Resource_kas5x"]
+script = ExtResource("3_5bqiv")
+phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_obbtc"), SubResource("Resource_nvj0n"), SubResource("Resource_2qf0c"), SubResource("Resource_3pkiu"), SubResource("Resource_h8xjs")])
+
+[sub_resource type="Resource" id="Resource_gc2e2"]
+script = ExtResource("4_nvlcu")
+enemy_type = 6
+count = 5
+wait_time = 3.0
+
+[sub_resource type="Resource" id="Resource_eakro"]
+script = ExtResource("3_5bqiv")
+phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_gc2e2")])
+
+[resource]
+script = ExtResource("2_tewwg")
+number = 2
+label = "Snow"
+scene = "res://levels/level_2.tscn"
+icon = ExtResource("1_8wi7h")
+light_scale = 0.45
+waves = Array[ExtResource("3_5bqiv")]([SubResource("Resource_dsjc4"), SubResource("Resource_d4x70"), SubResource("Resource_fg383"), SubResource("Resource_qbcda"), SubResource("Resource_xpgji"), SubResource("Resource_c3xkt"), SubResource("Resource_5e7ks"), SubResource("Resource_ubcj1"), SubResource("Resource_kas5x"), SubResource("Resource_eakro")])

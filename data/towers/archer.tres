@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="TowerDef" format=3]
+
+[ext_resource type="Script" path="res://data/tower_level.gd" id="1_41dcb"]
+[ext_resource type="PackedScene" path="res://entities/towers/scenes/tower_archer.tscn" id="2_dledb"]
+[ext_resource type="Script" path="res://data/tower_def.gd" id="3_54bqq"]
+[ext_resource type="Texture2D" path="res://entities/towers/tower_archer.png" id="4_xlavq"]
+
+[sub_resource type="Resource" id="Resource_4pq7f"]
+script = ExtResource("1_41dcb")
+upgrade_desc = "Base stats"
+stats = {
+"atk_cooldown": 1.4,
+"atk_range": 80,
+"damage": 1,
+"pierce": 1
+}
+
+[sub_resource type="Resource" id="Resource_vsx0p"]
+script = ExtResource("1_41dcb")
+upgrade_cost = 100
+upgrade_desc = "Attack range +40%"
+stats = {
+"atk_cooldown": 1.4,
+"atk_range": 112,
+"damage": 1,
+"pierce": 1
+}
+
+[sub_resource type="Resource" id="Resource_6fvoe"]
+script = ExtResource("1_41dcb")
+upgrade_cost = 150
+upgrade_desc = "Arrow pierce +1"
+stats = {
+"atk_cooldown": 1.4,
+"atk_range": 120,
+"damage": 1,
+"pierce": 2
+}
+
+[sub_resource type="Resource" id="Resource_ie6lr"]
+script = ExtResource("1_41dcb")
+upgrade_cost = 250
+upgrade_desc = "Attack delay -50%"
+stats = {
+"atk_cooldown": 0.7,
+"atk_range": 120,
+"damage": 1,
+"pierce": 2
+}
+
+[resource]
+script = ExtResource("3_54bqq")
+type = 1
+label = "Archer Tower"
+description = "Shoots arrows at the closest slime. Upgrades add range, pierce and attack speed."
+scene = ExtResource("2_dledb")
+sprite = ExtResource("4_xlavq")
+hotkey = 65
+cost = 200
+levels = Array[ExtResource("1_41dcb")]([SubResource("Resource_4pq7f"), SubResource("Resource_vsx0p"), SubResource("Resource_6fvoe"), SubResource("Resource_ie6lr")])

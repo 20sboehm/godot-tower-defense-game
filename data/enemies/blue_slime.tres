@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="PackedScene" path="res://entities/enemies/scenes/slime_blue.tscn" id="1_b3ak4"]
+[ext_resource type="Script" path="res://data/enemy_def.gd" id="2_j3x2u"]
+
+[resource]
+script = ExtResource("2_j3x2u")
+type = 1
+label = "Blue Slime"
+scene = ExtResource("1_b3ak4")
+hp = 3
+speed = 50.0
+tower_damage = 2
+gold_award = 10
+rp_award = 2

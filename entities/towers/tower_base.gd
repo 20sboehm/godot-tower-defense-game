@@ -2,8 +2,8 @@ class_name Tower
 extends StaticBody2D
 ## Shared tower behavior: stats per level, attack cooldown, targeting, and the ice/warm effects.
 ##
-## Subclasses set `tower_type` in _init() and override try_attack(). Stats come from
-## GameC.t_data, so balance changes go there.
+## Subclasses set `tower_type` in _init() and override try_attack(). Stats come from the
+## tower's TowerDef in data/towers/, so balance changes go there.
 
 const COOLDOWN_COLOR_NORMAL: Color = Color("#f2cf5b") # gold charge
 const COOLDOWN_COLOR_ICED: Color = Color("#8ed0e6")
@@ -30,7 +30,7 @@ var warm_immune: bool = false
 @onready var cooldown_indicator: TextureProgressBar = $TextureProgressBar
 
 static func create(t_type: GameC.TowerType, pos: Vector2) -> Tower:
-	var tower: Tower = load(GameC.t_data[t_type]["scene"]).instantiate()
+	var tower: Tower = GameC.tower(t_type).scene.instantiate()
 	tower.position = pos
 	return tower
 
@@ -65,7 +65,7 @@ func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> vo
 
 ## A stat for the tower's current level, e.g. stat("damage").
 func stat(stat_name: String) -> Variant:
-	return GameC.tower_stats(tower_type, lvl)[stat_name]
+	return GameC.tower(tower_type).stats(lvl)[stat_name]
 
 func set_tower_level(new_lvl: int) -> void:
 	lvl = new_lvl
@@ -79,10 +79,10 @@ func glow_energy() -> float:
 	return (0.25 + 0.15 * lvl) * LevelState.light_scale
 
 func is_max_level() -> bool:
-	return lvl >= GameC.tower_max_level(tower_type)
+	return lvl >= GameC.tower(tower_type).max_level()
 
 func get_upgrade_cost() -> int:
-	return GameC.t_data[tower_type]["lvl_data"][lvl + 1]["upgrade_cost"]
+	return GameC.tower(tower_type).upgrade_cost(lvl + 1)
 
 func get_sell_value() -> int:
 	return GameC.tower_sell_value(tower_type, lvl)
