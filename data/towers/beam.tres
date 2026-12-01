@@ -2,10 +2,11 @@
 
 [ext_resource type="Script" path="res://data/tower_level.gd" id="1_j6sr7"]
 [ext_resource type="PackedScene" path="res://entities/towers/scenes/tower_beam.tscn" id="2_ma13k"]
+[ext_resource type="Script" path="res://data/tower_path.gd" id="2_wiwwg"]
 [ext_resource type="Script" path="res://data/tower_def.gd" id="3_wiwwg"]
 [ext_resource type="Texture2D" path="res://entities/towers/tower_beam.png" id="4_xul18"]
 
-[sub_resource type="Resource" id="Resource_2jm7x"]
+[sub_resource type="Resource" id="Resource_xul18"]
 script = ExtResource("1_j6sr7")
 upgrade_desc = "Base stats"
 stats = {
@@ -14,34 +15,89 @@ stats = {
 "damage": 10
 }
 
-[sub_resource type="Resource" id="Resource_lxmf6"]
+[sub_resource type="Resource" id="Resource_2jm7x"]
 script = ExtResource("1_j6sr7")
 upgrade_cost = 650
-upgrade_desc = "Attack delay -33%"
+upgrade_desc = "Focusing lens"
 stats = {
 "atk_cooldown": 0.2,
-"atk_range": 70,
+"atk_range": 80,
 "damage": 10
 }
 
-[sub_resource type="Resource" id="Resource_0fuho"]
+[sub_resource type="Resource" id="Resource_lxmf6"]
 script = ExtResource("1_j6sr7")
-upgrade_cost = 1200
-upgrade_desc = "Damage +10"
+upgrade_cost = 1000
+upgrade_desc = "Heat up"
 stats = {
 "atk_cooldown": 0.2,
-"atk_range": 70,
-"damage": 20
+"atk_range": 80,
+"damage": 15,
+"ramp_max": 20,
+"ramp_per_sec": 10
 }
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_0fuho"]
+script = ExtResource("1_j6sr7")
+upgrade_cost = 1400
+upgrade_desc = "Melt"
+stats = {
+"atk_cooldown": 0.2,
+"atk_range": 90,
+"damage": 20,
+"ramp_max": 40,
+"ramp_per_sec": 20
+}
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_fa0ee"]
+script = ExtResource("2_wiwwg")
+name = "Focus"
+description = "Damage builds while it holds one target."
+sets_target_mode = true
+target_mode = 2
+levels = Array[ExtResource("1_j6sr7")]([SubResource("Resource_lxmf6"), SubResource("Resource_0fuho")])
+
+[sub_resource type="Resource" id="Resource_6uc8y"]
+script = ExtResource("1_j6sr7")
+upgrade_cost = 1000
+upgrade_desc = "Prism"
+stats = {
+"atk_cooldown": 0.2,
+"atk_range": 80,
+"beams": 2,
+"damage": 10
+}
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_ttp8f"]
+script = ExtResource("1_j6sr7")
+upgrade_cost = 1400
+upgrade_desc = "Refraction"
+stats = {
+"atk_cooldown": 0.2,
+"atk_range": 85,
+"beams": 3,
+"damage": 15
+}
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_0fbuw"]
+script = ExtResource("2_wiwwg")
+name = "Prism"
+description = "Splits into beams that hit several slimes."
+levels = Array[ExtResource("1_j6sr7")]([SubResource("Resource_6uc8y"), SubResource("Resource_ttp8f")])
 
 [resource]
 script = ExtResource("3_wiwwg")
 type = 4
 label = "Beam Tower"
-description = "Deals rapid damage to a single target. Can instantly switch targets."
+description = "Deals rapid damage to one slime. Upgrades lead to Focus or Prism."
 scene = ExtResource("2_ma13k")
 sprite = ExtResource("4_xul18")
 hotkey = 66
 cost = 1100
 unlock_rp_cost = 1000
-levels = Array[ExtResource("1_j6sr7")]([SubResource("Resource_2jm7x"), SubResource("Resource_lxmf6"), SubResource("Resource_0fuho")])
+levels = Array[ExtResource("1_j6sr7")]([SubResource("Resource_xul18"), SubResource("Resource_2jm7x")])
+paths = Array[ExtResource("2_wiwwg")]([SubResource("Resource_fa0ee"), SubResource("Resource_0fbuw")])

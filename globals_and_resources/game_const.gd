@@ -112,8 +112,8 @@ func enemy_types() -> Array[EnemyType]:
 	types.sort()
 	return types
 
-func tower_sell_value(t_type: TowerType, lvl: int) -> int:
-	return int(tower(t_type).total_cost(lvl) * SELL_REFUND)
+func tower_sell_value(t_type: TowerType, lvl: int, path: int) -> int:
+	return int(tower(t_type).total_cost(lvl, path) * SELL_REFUND)
 
 func upgrade_value(upgrade: Upgrade) -> Variant:
 	return upgrade_data[upgrade]["lvl_data"][GameState.get_upgrade_level(upgrade)]["value"]
@@ -145,6 +145,20 @@ func _validate_data() -> void:
 		_check(def.max_level() > 0, "%s has no levels" % path)
 		for i in def.levels.size():
 			_check(def.levels[i] != null and not def.levels[i].stats.is_empty(), "%s level %d has no stats" % [path, i + 1])
+		if not def.has_paths():
+			continue
+		if not _check(def.paths.size() == 2 and def.paths[0] != null and def.paths[1] != null,
+				"%s needs exactly two paths (or none)" % path):
+			continue
+		var a: TowerPath = def.paths[0]
+		var b: TowerPath = def.paths[1]
+		_check(a.levels.size() > 0 and a.levels.size() == b.levels.size(),
+			"%s: both paths need the same number of levels" % path)
+		for i in mini(a.levels.size(), b.levels.size()):
+			_check(a.levels[i].upgrade_cost == b.levels[i].upgrade_cost,
+				"%s: both paths must cost the same at level %d" % [path, def.levels.size() + i + 1])
+			for p: TowerPath in [a, b]:
+				_check(not p.levels[i].stats.is_empty(), "%s path %s level %d has no stats" % [path, p.name, i + 1])
 
 	for i in _levels.size():
 		var def: LevelDef = _levels[i]

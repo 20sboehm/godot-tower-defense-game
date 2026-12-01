@@ -12,6 +12,7 @@ enum Effect {
 	STUN, ## Stops moving and pauses abilities. Strength unused.
 	SLOW, ## Strength: fraction of speed removed, 0-1.
 	BURN, ## Strength: damage per second, dealt every BURN_TICK seconds.
+	WEAKENED, ## Strength: extra damage taken from tower hits, e.g. 0.5 = +50%.
 }
 
 const FLASH_COLOR: Color = Color(2, 2, 2) # Hit flash; stunned slimes stay this bright
@@ -28,6 +29,7 @@ var speed: float
 var tower_damage: int
 var armor: int ## Taken off every tower hit (down to 1 damage).
 var shield_hits: int ## Tower hits absorbed completely before damage gets through.
+var knockback_immune: bool
 
 ## Active effects: Effect -> {"time": seconds left, "strength": float}.
 var effects: Dictionary = {}
@@ -57,11 +59,16 @@ func _ready() -> void:
 	tower_damage = data.tower_damage
 	armor = data.armor
 	shield_hits = data.shield_hits
+	knockback_immune = data.knockback_immune
 
 	if health_bar:
 		BarStyle.apply_health(health_bar)
 		health_bar.max_value = max_health
 	update_health_bar()
+
+	# The tint checks whether the flash timer has stopped, so it must not loop (most slime
+	# scenes have it looping).
+	flash_timer.one_shot = true
 
 	hitbox.area_entered.connect(_on_area_entered)
 	heal_time.timeout.connect(_on_heal_time_timeout)
@@ -90,8 +97,8 @@ func current_speed() -> float:
 ## ---------- DAMAGE ----------
 ## ---------------------------------
 
-## A hit from a tower. A shield absorbs the whole hit; otherwise armor (minus the hit's
-## armor_pierce) is taken off, down to 1 damage.
+## A hit from a tower. A shield absorbs the whole hit. Otherwise WEAKENED adds its bonus, then
+## armor (minus the hit's armor_pierce) is taken off, down to 1 damage.
 func take_damage(damage: int, armor_pierce: int = 0) -> void:
 	if is_dead:
 		return
@@ -99,7 +106,14 @@ func take_damage(damage: int, armor_pierce: int = 0) -> void:
 	if shield_hits > 0:
 		shield_hits -= 1
 		return
-	lose_health(maxi(damage - maxi(armor - armor_pierce, 0), 1))
+	var boosted: int = roundi(damage * (1.0 + effect_strength(Effect.WEAKENED)))
+	lose_health(maxi(boosted - maxi(armor - armor_pierce, 0), 1))
+
+## Pushes the slime `distance` pixels back along the path (not past the start).
+func knock_back(distance: float) -> void:
+	if is_dead or knockback_immune:
+		return
+	progress = maxf(progress - distance, 0.0)
 
 ## Takes health off directly, skipping shields and armor (e.g. burning).
 func lose_health(amount: int) -> void:

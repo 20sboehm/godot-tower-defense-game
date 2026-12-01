@@ -135,7 +135,8 @@ func _showcase(manager: Node) -> void:
 			var t_type: GameC.TowerType = types[built % types.size()]
 			var tower: Tower = manager.try_build_tower(t_type, manager.calc_grid_pos(path.to_global(points[i]) + offset))
 			if tower:
-				tower.set_tower_level(1 + (built / types.size()) % GameC.tower(t_type).max_level())
+				# Mixed levels, and both paths for towers that have them.
+				tower.set_tower_level(1 + (built / types.size()) % GameC.tower(t_type).max_level(), built % 2)
 				built += 1
 				break
 	LevelState.tower_selection = null

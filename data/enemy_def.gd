@@ -18,5 +18,7 @@ extends Resource
 @export var armor: int = 0
 ## Tower hits absorbed completely before damage gets through. Burning ignores it.
 @export var shield_hits: int = 0
+## Can't be pushed back along the path (e.g. by Meteor fireballs). For bosses.
+@export var knockback_immune: bool = false
 @export var gold_award: int
 @export var rp_award: int

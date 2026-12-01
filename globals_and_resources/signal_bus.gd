@@ -14,8 +14,8 @@ signal castle_destroyed
 # Tower selection
 signal click_tower(tower: Tower)
 
-# Tower upgrade
-signal upgrade_tower
+# Tower upgrade. `path` picks the path at a tower's branch point; -1 otherwise.
+signal upgrade_tower(path: int)
 
 # Tower sell
 signal sell_tower

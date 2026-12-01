@@ -2,7 +2,7 @@ class_name ZapTower
 extends Tower
 ## Zaps its target (by target mode), then chains to the closest slimes one after another.
 
-const CHAIN_RANGE: float = 120
+const CHAIN_RANGE: float = 120 # Unless the level has a chain_range stat (Storm)
 
 @onready var chain_timer: Timer = $Targeter/ChainTimer
 @onready var glow: PointLight2D = $Glow
@@ -17,8 +17,8 @@ func try_attack() -> bool:
 	_zap_chain(target)
 	return true
 
-func set_tower_level(new_lvl: int) -> void:
-	super(new_lvl)
+func set_tower_level(new_lvl: int, new_path: int = path) -> void:
+	super(new_lvl, new_path)
 	glow.energy = glow_energy()
 
 func get_enemies_in_range() -> Array[SlimeBase]:
@@ -35,10 +35,13 @@ func _zap_chain(first: SlimeBase) -> void:
 	var target: SlimeBase = first
 	var zaps_left: int = stat("zap_count")
 	var damage: int = stat("damage")
+	var stun_time: float = stat("stun_time")
+	var weaken: float = stat("stun_bonus", 0.0)
+	var chain_range: float = stat("chain_range", CHAIN_RANGE)
 	
 	while true:
 		var to: Vector2 = target.get_hit_position()
-		var zap: Zap = Zap.create(target, damage, from.distance_to(to), from.angle_to_point(to))
+		var zap: Zap = Zap.create(target, damage, stun_time, weaken, from.distance_to(to), from.angle_to_point(to))
 		targeter.add_child(zap)
 		zap.global_position = (from + to) / 2
 		
@@ -50,15 +53,15 @@ func _zap_chain(first: SlimeBase) -> void:
 		chain_timer.start()
 		await chain_timer.timeout # If the tower is sold, the timer is freed and the chain just stops.
 		
-		target = get_closest_enemy(from, _unzapped_slimes_near(from))
+		target = get_closest_enemy(from, _unzapped_slimes_near(from, chain_range))
 		if target == null:
 			return
 
-func _unzapped_slimes_near(pos: Vector2) -> Array[SlimeBase]:
+func _unzapped_slimes_near(pos: Vector2, chain_range: float) -> Array[SlimeBase]:
 	var slimes: Array[SlimeBase] = []
 	for node in get_tree().get_nodes_in_group("slime"):
 		var slime: SlimeBase = node.get_parent()
 		if slime.is_targetable() and not slime.is_stunned() \
-				and pos.distance_to(slime.get_hit_position()) < CHAIN_RANGE:
+				and pos.distance_to(slime.get_hit_position()) < chain_range:
 			slimes.append(slime)
 	return slimes

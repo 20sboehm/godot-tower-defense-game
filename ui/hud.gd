@@ -8,11 +8,13 @@ const SPEED_KEYS: Dictionary = {
 	KEY_2: 2, KEY_KP_2: 2,
 	KEY_3: 3, KEY_KP_3: 3,
 }
-const STAT_UP_COLOR: Color = Color("#8fd46a") # a stat the next upgrade improves
+const STAT_UP_COLOR: Color = Color("#8fd46a") # a stat the previewed upgrade improves
+const STAT_DOWN_COLOR: Color = Color("#e5896a") # a stat it makes worse (paths trade some stats away)
 const MUTED_COLOR: Color = Color("#a9a6ba") # stat names, next-upgrade line
 const TOWER_ICON_SCALE: int = 2 # build buttons
 const PANEL_ICON_SCALE: int = 3 # tower info panel: same pixel size as the map
-const TARGET_ROW_SPACE: float = 68 # height the Target row takes; towers without it close the gap
+const PANEL_BOTTOM_MARGIN: float = 14 # below the tower panel's last row of buttons
+const BRANCH_TEXT_HEIGHT: float = 76 # two lines, so path descriptions don't resize the panel
 const TARGET_MODE_HELP: Dictionary = {
 	Tower.TargetMode.FIRST: "the slime furthest along the path",
 	Tower.TargetMode.LAST: "the slime least far along the path",
@@ -20,23 +22,38 @@ const TARGET_MODE_HELP: Dictionary = {
 	Tower.TargetMode.CLOSEST: "the slime closest to the tower",
 }
 
-## Stats shown in the tower panel, in order: key in TowerLevel.stats, label, number format.
-## Towers only show the stats they have.
+## Stats shown in the tower panel, in order: key in TowerLevel.stats and label. Towers only
+## show the stats their current level has; format_stat() turns values into text.
 const STAT_DISPLAY: Array = [
-	["damage", "Damage", "%d"],
-	["atk_range", "Range", "%d"],
-	["atk_cooldown", "Attack speed", ""], # stored as a delay; shown as attacks per second
-	["pierce", "Pierce", "%d"],
-	["zap_count", "Chain", "%d"],
-	["boost_length", "Boost", "%.1fs"],
+	["damage", "Damage"],
+	["atk_range", "Range"],
+	["atk_cooldown", "Attack speed"],
+	["arrows", "Arrows"],
+	["pierce", "Pierce"],
+	["armor_pierce", "Armor pierce"],
+	["crit_every", "Power shot"],
+	["blast_radius", "Blast size"],
+	["burn_dps", "Burn"],
+	["fire_patch_time", "Fire patch"],
+	["knockback", "Knockback"],
+	["zap_count", "Chain"],
+	["chain_range", "Chain reach"],
+	["stun_time", "Stun"],
+	["stun_bonus", "Stun weakness"],
+	["beams", "Beams"],
+	["ramp_per_sec", "Heat up"],
+	["ramp_max", "Heat max"],
+	["boost_length", "Boost"],
 ]
 
-var game_speed: int = 1 # Remembered while paused (time_scale is 0 then).
+var game_speed: int = 1 # Remembered while paused (time scale is 0 then).
 var tower_buttons: Dictionary = {} # GameC.TowerType -> Button
-var shown_tower: Array = [] # [tower instance id, level] the info panel was last built for
-var stat_rows: Array[Dictionary] = [] # {label, now, preview, improves} per stat in the tower panel
-var previewing_upgrade: bool = false # mouse is over the Upgrade button
-var panel_layout: Dictionary = {} # Control -> offset_top/offset_bottom as laid out in the scene
+var shown_tower: Array = [] # [tower instance id, level, path] the info panel was last built for
+var stat_rows: Array[Dictionary] = [] # {key, label, now} per stat row in the tower panel
+## At a tower's branch point: the path picked with the path buttons (bought with Upgrade), or -1.
+var chosen_path: int = -1
+## What the stat rows are previewing: -2 nothing, -1 the Upgrade button, 0/1 a path button.
+var previewing: int = -2
 
 ## Left side
 @onready var gold_label: Label = %GoldLabel
@@ -71,8 +88,11 @@ var panel_layout: Dictionary = {} # Control -> offset_top/offset_bottom as laid 
 @onready var level_pips: HBoxContainer = %LevelPips
 @onready var stats_box: VBoxContainer = %Stats
 @onready var next_upgrade_label: Label = %NextUpgrade
-@onready var target_label: Label = %TargetLabel
+@onready var target_row: HBoxContainer = %TargetRow
 @onready var target_button: Button = %TargetButton
+@onready var path_row: HBoxContainer = %PathRow
+@onready var path_buttons: Array[Button] = [%PathAButton, %PathBButton]
+@onready var panel_content: VBoxContainer = %Content
 
 @onready var fps_label: Label = %FPSLabel
 
@@ -90,17 +110,19 @@ func _ready() -> void:
 	UiIcons.set_key_badge(start_wave_button, "Enter")
 	UiIcons.set_key_badge(upgrade_button, "U")
 	UiIcons.set_key_badge(target_button, "T")
-	for control: Control in [tower_info_panel, upgrade_button, sell_button]:
-		panel_layout[control] = Vector2(control.offset_top, control.offset_bottom)
 	UiIcons.set_key_badge(unpause_button, "Esc")
-	upgrade_button.mouse_entered.connect(show_upgrade_preview.bind(true))
-	upgrade_button.mouse_exited.connect(show_upgrade_preview.bind(false))
+	upgrade_button.mouse_entered.connect(set_previewing.bind(-1))
+	upgrade_button.mouse_exited.connect(set_previewing.bind(-2))
+	for i in path_buttons.size():
+		path_buttons[i].mouse_entered.connect(set_previewing.bind(i))
+		path_buttons[i].mouse_exited.connect(set_previewing.bind(-2))
+		path_buttons[i].toggled.connect(_on_path_toggled.bind(i))
 
 	win_panel.visible = false
 	loss_panel.visible = false
 
 	start_wave_button.button_down.connect(func() -> void: SignalBus.wave_start.emit())
-	upgrade_button.button_down.connect(func() -> void: SignalBus.upgrade_tower.emit())
+	upgrade_button.button_down.connect(upgrade_selected_tower)
 	sell_button.button_down.connect(func() -> void: SignalBus.sell_tower.emit())
 	target_button.button_down.connect(cycle_target_mode.bind(1))
 	game_speed_one_button.button_down.connect(set_game_speed.bind(1))
@@ -146,7 +168,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if keycode == KEY_F3:
 		fps_label.visible = not fps_label.visible
 	elif keycode == KEY_U:
-		SignalBus.upgrade_tower.emit()
+		upgrade_selected_tower()
 	elif keycode == KEY_T:
 		cycle_target_mode(-1 if event.shift_pressed else 1)
 	elif keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
@@ -160,13 +182,13 @@ func speed_buttons() -> Array[Button]:
 func set_game_speed(speed: int) -> void:
 	game_speed = speed
 	if not LevelState.paused:
-		Engine.time_scale = speed
+		LevelState.set_time_scale(speed)
 
 func set_paused(paused: bool) -> void:
 	if LevelState.is_level_over():
 		return
 	LevelState.paused = paused
-	Engine.time_scale = 0 if paused else game_speed
+	LevelState.set_time_scale(0 if paused else game_speed)
 
 func _process(_delta: float) -> void:
 	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
@@ -241,24 +263,49 @@ func update_upgrade_panel() -> void:
 		return
 
 	# The sprite, level and stats only change when another tower is picked or this one levels up.
-	if shown_tower != [tower.get_instance_id(), tower.lvl]:
-		shown_tower = [tower.get_instance_id(), tower.lvl]
+	var key: Array = [tower.get_instance_id(), tower.lvl, tower.path]
+	if shown_tower != key:
+		if shown_tower.is_empty() or shown_tower[0] != key[0]:
+			chosen_path = -1 # A new tower starts with no path picked.
+		shown_tower = key
 		build_tower_details(tower)
+
+	var branching: bool = tower.needs_path_choice()
+	path_row.visible = branching
+	if branching:
+		for i in path_buttons.size():
+			path_buttons[i].set_pressed_no_signal(chosen_path == i)
+		update_branch_text(tower)
 
 	upgrade_button.get_node("KeyBadge").visible = not tower.is_max_level()
 	if tower.is_max_level():
 		upgrade_button.disabled = true
 		upgrade_button.text = "Max\nLevel"
 	else:
-		upgrade_button.disabled = LevelState.gold < tower.get_upgrade_cost()
+		upgrade_button.disabled = LevelState.gold < tower.get_upgrade_cost() or (branching and chosen_path < 0)
 		upgrade_button.text = "Upgrade\n%dg" % tower.get_upgrade_cost()
 
 	sell_button.text = "Sell\n%dg" % tower.get_sell_value()
 
+	target_row.visible = tower.uses_targeting
 	if tower.uses_targeting:
 		target_button.text = Tower.TARGET_MODE_NAMES[tower.target_mode]
 		target_button.tooltip_text = "Attacks %s.\nClick or press T to change (Shift+T goes back)." \
 			% TARGET_MODE_HELP[tower.target_mode]
+
+	# The panel grows and shrinks with its rows (stats, path choice, target).
+	tower_info_panel.offset_bottom = tower_info_panel.offset_top + panel_content.offset_top \
+		+ panel_content.get_combined_minimum_size().y + PANEL_BOTTOM_MARGIN
+
+## Upgrades the selected tower, with the picked path at a branch point.
+func upgrade_selected_tower() -> void:
+	var tower: Tower = LevelState.tower_selection
+	if tower == null:
+		return
+	var path: int = chosen_path if tower.needs_path_choice() else -1
+	if tower.needs_path_choice() and path < 0:
+		return
+	SignalBus.upgrade_tower.emit(path)
 
 ## Changes the selected tower's target mode; `step` is 1 for the next mode, -1 for the previous.
 func cycle_target_mode(step: int) -> void:
@@ -266,27 +313,33 @@ func cycle_target_mode(step: int) -> void:
 	if tower != null and tower.uses_targeting and not LevelState.is_level_over():
 		tower.cycle_target_mode(step)
 
-## Shows the Target row only for towers that attack slimes, closing the gap when it's hidden.
-func layout_target_row(tower: Tower) -> void:
-	target_label.visible = tower.uses_targeting
-	target_button.visible = tower.uses_targeting
-	var shift: float = 0.0 if tower.uses_targeting else -TARGET_ROW_SPACE
-	for control: Control in [upgrade_button, sell_button]:
-		control.offset_top = panel_layout[control].x + shift
-		control.offset_bottom = panel_layout[control].y + shift
-	tower_info_panel.offset_bottom = panel_layout[tower_info_panel].y + shift
+func _on_path_toggled(on: bool, index: int) -> void:
+	if on:
+		chosen_path = index
+	elif chosen_path == index:
+		chosen_path = -1
+	refresh_preview()
+
+## At a branch point the text above the path buttons describes the hovered (or picked) path.
+func update_branch_text(tower: Tower) -> void:
+	var shown: int = previewing if previewing >= 0 else chosen_path
+	if shown >= 0:
+		var picked: TowerPath = tower.data().paths[shown]
+		next_upgrade_label.text = "%s: %s" % [picked.name, picked.description]
+	else:
+		next_upgrade_label.text = "Choose a path, then Upgrade."
 
 ## Fills the tower panel: sprite at its current level, "Level x / max" with pips, each stat the
-## tower has, and what the next upgrade does. Hovering Upgrade previews the new stat values.
+## tower has, and what the next upgrade does. Hovering Upgrade or a path previews new values.
 func build_tower_details(tower: Tower) -> void:
-	var data: TowerDef = GameC.tower(tower.tower_type)
+	var data: TowerDef = tower.data()
 	var max_lvl: int = data.max_level()
-	tower_icon.texture = UiIcons.sprite_frame(data.sprite, tower.lvl - 1, PANEL_ICON_SCALE)
-	tower_type_label.text = data.label
+	tower_icon.texture = UiIcons.sprite_frame(data.sprite, data.sprite_frame(tower.lvl, tower.path), PANEL_ICON_SCALE)
+	tower_type_label.text = data.display_name(tower.path)
 	tower_level_label.text = "Level %d / %d" % [tower.lvl, max_lvl]
-	layout_target_row(tower)
 
 	for pip in level_pips.get_children():
+		level_pips.remove_child(pip)
 		pip.queue_free()
 	for i in max_lvl:
 		var pip: TextureRect = TextureRect.new()
@@ -295,27 +348,28 @@ func build_tower_details(tower: Tower) -> void:
 		level_pips.add_child(pip)
 
 	for row in stats_box.get_children():
+		stats_box.remove_child(row)
 		row.queue_free()
 	stat_rows.clear()
-	var now: Dictionary = data.stats(tower.lvl)
-	var next: Dictionary = {} if tower.is_max_level() else data.stats(tower.lvl + 1)
+	var now: Dictionary = data.stats(tower.lvl, tower.path)
 	for stat: Array in STAT_DISPLAY:
-		var key: String = stat[0]
-		if key not in now:
-			continue
-		var now_text: String = format_stat(key, now[key])
-		var improves: bool = key in next and next[key] != now[key]
-		var preview_text: String = now_text
-		if improves:
-			preview_text = "%s -> %s" % [format_stat(key, now[key], false), format_stat(key, next[key])]
-		stats_box.add_child(stat_row(stat[1], now_text, preview_text, improves))
+		if stat[0] in now:
+			stats_box.add_child(stat_row(stat[0], stat[1], now[stat[0]]))
 
+	for i in path_buttons.size():
+		if data.has_paths():
+			path_buttons[i].text = data.paths[i].name
+			path_buttons[i].tooltip_text = data.paths[i].description
+
+	next_upgrade_label.custom_minimum_size.y = BRANCH_TEXT_HEIGHT if tower.needs_path_choice() else 0.0
 	if tower.is_max_level():
 		next_upgrade_label.text = "Fully upgraded"
+	elif tower.needs_path_choice():
+		update_branch_text(tower)
 	else:
-		next_upgrade_label.text = "Next: " + data.levels[tower.lvl].upgrade_desc
+		next_upgrade_label.text = "Next: " + data.level_data(tower.lvl + 1, tower.path).upgrade_desc
 	next_upgrade_label.add_theme_color_override("font_color", MUTED_COLOR)
-	show_upgrade_preview(previewing_upgrade)
+	refresh_preview()
 
 ## A stat value as players read it. Delays are shown as attacks per second, so bigger is better.
 ## `units` is off for the "before" half of a preview ("0.71 -> 1.43/s") to keep it short.
@@ -325,34 +379,72 @@ static func format_stat(key: String, value: float, units: bool = true) -> String
 			var per_second: String = "%.2f" % (1.0 / value)
 			per_second = per_second.rstrip("0").trim_suffix(".")
 			return per_second + ("/s" if units else "")
-		"boost_length":
+		"boost_length", "fire_patch_time", "stun_time":
 			return ("%.1fs" if units else "%.1f") % value
+		"burn_dps", "ramp_per_sec":
+			return ("%d/s" if units else "%d") % int(value)
+		"stun_bonus":
+			return "+%d%%" % roundi(value * 100)
+		"ramp_max":
+			return "+%d" % int(value)
+		"crit_every":
+			return "1 in %d" % int(value)
 		_:
 			return str(int(value))
 
-func stat_row(stat_name: String, now_text: String, preview_text: String, improves: bool) -> HBoxContainer:
+func stat_row(key: String, stat_name: String, now_value: float) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	var name_label: Label = Label.new()
 	name_label.text = stat_name
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.add_theme_color_override("font_color", MUTED_COLOR)
 	var value_label: Label = Label.new()
-	value_label.text = now_text
+	value_label.text = format_stat(key, now_value)
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(name_label)
 	row.add_child(value_label)
-	stat_rows.append({"label": value_label, "now": now_text, "preview": preview_text, "improves": improves})
+	stat_rows.append({"key": key, "label": value_label, "now": now_value})
 	return row
 
-## While the Upgrade button is hovered, stats the upgrade changes show "now -> after" in green.
-## Otherwise the panel only shows what the tower has right now.
+## `what`: -2 stop previewing, -1 the Upgrade button, 0/1 a path button.
+func set_previewing(what: int) -> void:
+	previewing = what
+	refresh_preview()
+	var tower: Tower = LevelState.tower_selection
+	if tower != null and tower.needs_path_choice():
+		update_branch_text(tower)
+
+## Kept for the screenshot test: previews the next upgrade as if Upgrade were hovered.
 func show_upgrade_preview(on: bool) -> void:
-	previewing_upgrade = on
+	set_previewing(-1 if on else -2)
+
+## While Upgrade or a path button is hovered, stats that upgrade changes show "now -> after",
+## green if better and orange if worse. Otherwise the panel only shows what the tower has now.
+func refresh_preview() -> void:
+	var next: Dictionary = preview_stats()
 	for row: Dictionary in stat_rows:
 		var label: Label = row["label"]
-		var preview: bool = on and row["improves"]
-		label.text = row["preview"] if preview else row["now"]
-		if preview:
-			label.add_theme_color_override("font_color", STAT_UP_COLOR)
+		var key: String = row["key"]
+		var changes: bool = key in next and next[key] != row["now"]
+		if changes:
+			label.text = "%s -> %s" % [format_stat(key, row["now"], false), format_stat(key, next[key])]
+			# A lower attack delay is better; for every other stat, higher is better.
+			var better: bool = (next[key] < row["now"]) if key == "atk_cooldown" else (next[key] > row["now"])
+			label.add_theme_color_override("font_color", STAT_UP_COLOR if better else STAT_DOWN_COLOR)
 		else:
+			label.text = format_stat(key, row["now"])
 			label.remove_theme_color_override("font_color")
+
+## Stats after the previewed upgrade, or {} when nothing is previewed.
+func preview_stats() -> Dictionary:
+	var tower: Tower = LevelState.tower_selection
+	if previewing == -2 or tower == null or tower.is_max_level():
+		return {}
+	var path: int = tower.path
+	if tower.needs_path_choice():
+		path = previewing if previewing >= 0 else chosen_path
+		if path < 0:
+			return {}
+	elif previewing >= 0:
+		return {} # Path buttons only exist at the branch point.
+	return tower.data().stats(tower.lvl + 1, path)

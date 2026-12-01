@@ -1,47 +1,107 @@
 [gd_resource type="Resource" script_class="TowerDef" format=3]
 
 [ext_resource type="Script" path="res://data/tower_level.gd" id="1_0xo33"]
+[ext_resource type="Script" path="res://data/tower_path.gd" id="2_a5nra"]
 [ext_resource type="PackedScene" path="res://entities/towers/scenes/tower_fireball.tscn" id="2_hm41s"]
 [ext_resource type="Script" path="res://data/tower_def.gd" id="3_a5nra"]
 [ext_resource type="Texture2D" path="res://entities/towers/tower_fireball.png" id="4_ol8hb"]
 
-[sub_resource type="Resource" id="Resource_pr1h6"]
+[sub_resource type="Resource" id="Resource_ol8hb"]
 script = ExtResource("1_0xo33")
 upgrade_desc = "Base stats"
 stats = {
 "atk_cooldown": 2.5,
 "atk_range": 60,
+"blast_radius": 35,
 "damage": 10
+}
+
+[sub_resource type="Resource" id="Resource_pr1h6"]
+script = ExtResource("1_0xo33")
+upgrade_cost = 400
+upgrade_desc = "Hotter flames"
+stats = {
+"atk_cooldown": 2.2,
+"atk_range": 65,
+"blast_radius": 35,
+"damage": 20
 }
 
 [sub_resource type="Resource" id="Resource_2a51o"]
 script = ExtResource("1_0xo33")
-upgrade_cost = 400
-upgrade_desc = "Damage +10"
+upgrade_cost = 500
+upgrade_desc = "Wildfire"
 stats = {
-"atk_cooldown": 2.5,
-"atk_range": 60,
-"damage": 20
+"atk_cooldown": 2.0,
+"atk_range": 65,
+"blast_radius": 35,
+"burn_dps": 20,
+"damage": 20,
+"fire_patch_time": 3.0
 }
+sprite_frame = 2
 
 [sub_resource type="Resource" id="Resource_ho6b8"]
 script = ExtResource("1_0xo33")
-upgrade_cost = 600
-upgrade_desc = "Attack delay -40%"
+upgrade_cost = 700
+upgrade_desc = "Firestorm"
 stats = {
-"atk_cooldown": 1.5,
-"atk_range": 60,
-"damage": 20
+"atk_cooldown": 1.7,
+"atk_range": 70,
+"blast_radius": 40,
+"burn_dps": 40,
+"damage": 30,
+"fire_patch_time": 4.0
 }
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_xghs3"]
+script = ExtResource("2_a5nra")
+name = "Inferno"
+description = "Sets slimes on fire. Burning slimes can't heal."
+levels = Array[ExtResource("1_0xo33")]([SubResource("Resource_2a51o"), SubResource("Resource_ho6b8")])
+
+[sub_resource type="Resource" id="Resource_2ddsb"]
+script = ExtResource("1_0xo33")
+upgrade_cost = 500
+upgrade_desc = "Meteor"
+stats = {
+"atk_cooldown": 3.0,
+"atk_range": 80,
+"blast_radius": 55,
+"damage": 40,
+"knockback": 20
+}
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_0m0d7"]
+script = ExtResource("1_0xo33")
+upgrade_cost = 700
+upgrade_desc = "Cataclysm"
+stats = {
+"atk_cooldown": 3.0,
+"atk_range": 90,
+"blast_radius": 70,
+"damage": 70,
+"knockback": 35
+}
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_bmqbn"]
+script = ExtResource("2_a5nra")
+name = "Meteor"
+description = "Huge blasts that knock slimes back."
+levels = Array[ExtResource("1_0xo33")]([SubResource("Resource_2ddsb"), SubResource("Resource_0m0d7")])
 
 [resource]
 script = ExtResource("3_a5nra")
 type = 2
 label = "Fireball Tower"
-description = "Shoots fireballs that deal AOE damage. Strong against dense groups of slimes."
+description = "Shoots fireballs that hurt every slime in the blast. Upgrades lead to Inferno or Meteor."
 scene = ExtResource("2_hm41s")
 sprite = ExtResource("4_ol8hb")
 hotkey = 70
 cost = 500
 unlock_rp_cost = 200
-levels = Array[ExtResource("1_0xo33")]([SubResource("Resource_pr1h6"), SubResource("Resource_2a51o"), SubResource("Resource_ho6b8")])
+levels = Array[ExtResource("1_0xo33")]([SubResource("Resource_ol8hb"), SubResource("Resource_pr1h6")])
+paths = Array[ExtResource("2_a5nra")]([SubResource("Resource_xghs3"), SubResource("Resource_bmqbn")])

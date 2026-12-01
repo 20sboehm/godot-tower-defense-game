@@ -101,7 +101,7 @@ func _draw() -> void:
 		return
 
 	var pos: Vector2 = calc_grid_pos(get_global_mouse_position())
-	draw_circle(pos, GameC.tower(selected_tower_blueprint).stats(1)["atk_range"], RANGE_COLOR)
+	draw_circle(pos, GameC.tower(selected_tower_blueprint).stats(1, -1)["atk_range"], RANGE_COLOR)
 
 	# A 4x4 grid around the cursor, with the tower's 2x2 footprint colored by whether it's buildable.
 	for i in range(-1, 2):
@@ -161,7 +161,7 @@ func wave_over() -> void:
 func end_level(won: bool) -> void:
 	if LevelState.is_level_over():
 		return
-	Engine.time_scale = 1
+	LevelState.set_time_scale(1)
 	LevelState.wave_active = false
 	if won:
 		LevelState.level_won = true
@@ -193,15 +193,17 @@ func _on_tower_clicked(tower: Tower) -> void:
 		return
 	LevelState.tower_selection = tower
 
-func _on_upgrade_tower() -> void:
+func _on_upgrade_tower(path: int) -> void:
 	var tower: Tower = LevelState.tower_selection
 	if tower == null or LevelState.paused or tower.is_max_level():
 		return
+	if tower.needs_path_choice() and path < 0:
+		return # The tower panel asks for a path first.
 	var cost: int = tower.get_upgrade_cost()
 	if LevelState.gold < cost:
 		return
 	LevelState.gold -= cost
-	tower.set_tower_level(tower.lvl + 1)
+	tower.upgrade(path)
 
 func _on_sell_tower() -> void:
 	var tower: Tower = LevelState.tower_selection

@@ -9,5 +9,6 @@ label = "Frozen Monstrosity"
 hp = 20000
 speed = 30.0
 tower_damage = 100000
+knockback_immune = true
 gold_award = 2000
 rp_award = 1500

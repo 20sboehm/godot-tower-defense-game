@@ -25,6 +25,9 @@ change you hand back, not once per file.
   only; Godot ignores `tools/`). Change the script and regenerate rather than editing PNGs.
 - The HUD's right column (`RightSide` in `ui/scenes/hud.tscn`) is laid out right-to-left to pin
   it to the screen edge; put new content in a left-to-right child (see `TowerInfoPanel/Content`).
+- Change game speed only through `LevelState.set_time_scale()` (never `Engine.time_scale`
+  directly): it scales physics ticks with speed so projectiles don't skip past slimes. Move
+  projectiles that rely on collisions in `_physics_process`, not `_process`.
 - Design ideas for later live in `docs/ideas/`. `docs/ideas/rework_plan.md` is the agreed plan
   for the current rework; follow its decisions (e.g. healers never in groups, Oven has no paths).
 - Work happens on the `rework` branch (cut from `spruce-up`); commit only when asked.

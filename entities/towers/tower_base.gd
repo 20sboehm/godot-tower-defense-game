@@ -32,6 +32,8 @@ var target_mode: TargetMode = DEFAULT_TARGET_MODE
 ## False for towers that don't attack slimes (the oven), which hides the targeting control.
 var uses_targeting: bool = true
 var lvl: int = 1
+## Index of the chosen upgrade path in TowerDef.paths, or -1 before one is chosen.
+var path: int = -1
 var tower_range: float
 var atk_cooldown: float
 var atk_cooldown_progress: float = 0
@@ -81,29 +83,57 @@ func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> vo
 	if event.is_action_pressed("left_mouse"):
 		SignalBus.click_tower.emit(self)
 
-## A stat for the tower's current level, e.g. stat("damage").
-func stat(stat_name: String) -> Variant:
-	return GameC.tower(tower_type).stats(lvl)[stat_name]
+func data() -> TowerDef:
+	return GameC.tower(tower_type)
 
-func set_tower_level(new_lvl: int) -> void:
+## A stat for the tower's current level, e.g. stat("damage"). Stats only some levels have
+## (e.g. "arrows") need a `default` for the levels without them.
+func stat(stat_name: String, default: Variant = null) -> Variant:
+	var stats: Dictionary = data().stats(lvl, path)
+	if stats.has(stat_name):
+		return stats[stat_name]
+	if default == null:
+		push_error("%s level %d has no stat '%s'" % [data().label, lvl, stat_name])
+	return default
+
+## Sets the level, and the path for levels past the shared ones (see TowerDef).
+func set_tower_level(new_lvl: int, new_path: int = path) -> void:
 	lvl = new_lvl
+	path = new_path if new_lvl > data().levels.size() else -1
 	tower_range = stat("atk_range")
 	atk_cooldown = stat("atk_cooldown")
 	collision_shape.shape.radius = tower_range
-	sprite.frame = lvl - 1
+	sprite.frame = data().sprite_frame(lvl, path)
+
+## Buys the next level. At the branch point `chosen_path` picks the path, which may also switch
+## the target mode. The caller handles the gold.
+func upgrade(chosen_path: int = -1) -> void:
+	if is_max_level() or (needs_path_choice() and chosen_path < 0):
+		return
+	if needs_path_choice():
+		var picked: TowerPath = data().paths[chosen_path]
+		if picked.sets_target_mode:
+			target_mode = picked.target_mode
+		set_tower_level(lvl + 1, chosen_path)
+	else:
+		set_tower_level(lvl + 1)
 
 ## Brightness for a tower's glow light: grows a little per level, scaled by the level's lighting.
 func glow_energy() -> float:
 	return (0.25 + 0.15 * lvl) * LevelState.light_scale
 
 func is_max_level() -> bool:
-	return lvl >= GameC.tower(tower_type).max_level()
+	return lvl >= data().max_level()
+
+## True when the next upgrade picks one of the tower's two paths.
+func needs_path_choice() -> bool:
+	return data().is_branch_point(lvl)
 
 func get_upgrade_cost() -> int:
-	return GameC.tower(tower_type).upgrade_cost(lvl + 1)
+	return data().upgrade_cost(lvl + 1, path)
 
 func get_sell_value() -> int:
-	return GameC.tower_sell_value(tower_type, lvl)
+	return GameC.tower_sell_value(tower_type, lvl, path)
 
 ## ---------------------------------
 ## ---------- TARGETING ----------
@@ -134,16 +164,23 @@ func get_target() -> SlimeBase:
 	return pick_target(get_enemies_in_range())
 
 func pick_target(enemies: Array[SlimeBase]) -> SlimeBase:
-	if target_mode == TargetMode.CLOSEST:
-		return get_closest_enemy(targeter.global_position, enemies)
 	var best: SlimeBase = null
 	for enemy in enemies:
 		if best == null or _ranks_above(enemy, best):
 			best = enemy
 	return best
 
+## Up to `count` different slimes, best first by the target mode.
+func pick_targets(enemies: Array[SlimeBase], count: int) -> Array[SlimeBase]:
+	var sorted: Array[SlimeBase] = enemies.duplicate()
+	sorted.sort_custom(_ranks_above)
+	return sorted.slice(0, count)
+
 func _ranks_above(a: SlimeBase, b: SlimeBase) -> bool:
 	match target_mode:
+		TargetMode.CLOSEST:
+			var from: Vector2 = targeter.global_position
+			return from.distance_squared_to(a.get_hit_position()) < from.distance_squared_to(b.get_hit_position())
 		TargetMode.LAST:
 			return a.progress < b.progress
 		TargetMode.STRONGEST:

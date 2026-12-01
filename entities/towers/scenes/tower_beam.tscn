@@ -10,6 +10,7 @@
 size = Vector2(26, 24)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_xm56i"]
+resource_local_to_scene = true
 radius = 80.0
 
 [node name="BeamTower" type="StaticBody2D"]

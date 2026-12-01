@@ -7,6 +7,11 @@ const EXPLOSION_SCENE: PackedScene = preload("res://entities/projectiles/scenes/
 var velocity: Vector2
 var proj_range: float
 var damage: int
+# Passed on to the explosion (see FireballExplosion).
+var blast_radius: float = FireballExplosion.BASE_RADIUS
+var burn_dps: float = 0
+var fire_patch_time: float = 0
+var knockback: float = 0
 var exploded: bool = false # Only ever spawn one explosion.
 
 @onready var lifetime_timer: Timer = $LifetimeTimer
@@ -25,7 +30,8 @@ func _ready() -> void:
 	var lifetime: float = proj_range / SPEED
 	lifetime_timer.start(lifetime * 1.2)
 
-func _process(delta: float) -> void:
+## On physics ticks, so the collision check sees every step of the flight.
+func _physics_process(delta: float) -> void:
 	position += velocity * delta
 
 func _on_area_entered(area: Area2D) -> void:
@@ -40,5 +46,9 @@ func explode() -> void:
 	var explosion: FireballExplosion = EXPLOSION_SCENE.instantiate()
 	explosion.position = position
 	explosion.damage = damage
+	explosion.blast_radius = blast_radius
+	explosion.burn_dps = burn_dps
+	explosion.fire_patch_time = fire_patch_time
+	explosion.knockback = knockback
 	get_parent().add_child(explosion)
 	queue_free()

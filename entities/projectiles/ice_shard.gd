@@ -20,7 +20,8 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	lifetime_timer.timeout.connect(die)
 
-func _process(delta: float) -> void:
+## On physics ticks, so the collision check sees every step of the flight.
+func _physics_process(delta: float) -> void:
 	if not exploded:
 		position += velocity * delta
 

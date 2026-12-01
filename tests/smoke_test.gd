@@ -29,6 +29,8 @@ func _run() -> void:
 	await test_menus()
 	await test_status_effects()
 	await test_targeting()
+	await test_paths()
+	await test_fast_forward()
 	for level in range(1, GameC.level_count() + 1):
 		await test_level_win(level)
 	await test_level_loss()
@@ -216,12 +218,207 @@ func test_targeting() -> void:
 	manager.add_child(oven)
 	LevelState.tower_selection = oven
 	await wait_frames(2)
-	check(not hud.target_button.visible and hud.sell_button.offset_top < hud.panel_layout[hud.sell_button].x,
-		"ovens hide the Target row and close the gap")
+	var oven_bottom: float = hud.tower_info_panel.offset_bottom
+	check(not hud.target_row.visible, "ovens hide the Target row")
 	LevelState.tower_selection = tower
 	await wait_frames(2)
-	check(hud.target_button.visible and hud.sell_button.offset_top == hud.panel_layout[hud.sell_button].x,
-		"the Target row comes back for attacking towers")
+	check(hud.target_row.visible and hud.tower_info_panel.offset_bottom > oven_bottom,
+		"the Target row comes back for attacking towers, and the panel grows to fit it")
+
+## Adds a tower at an exact spot, skipping cost and placement rules.
+func add_tower(manager: Node, t_type: GameC.TowerType, pos: Vector2, lvl: int = 1, path: int = -1) -> Tower:
+	var tower: Tower = Tower.create(t_type, Vector2.ZERO)
+	manager.add_child(tower)
+	tower.global_position = pos
+	tower.set_tower_level(lvl, path)
+	return tower
+
+func arrows_of(tower: Tower) -> Array[Arrow]:
+	var arrows: Array[Arrow] = []
+	for child in tower.targeter.get_children():
+		if child is Arrow:
+			arrows.append(child)
+	return arrows
+
+## Picking a path in the tower panel, the panel fitting on screen, and each path's mechanic.
+func test_paths() -> void:
+	print("Tower paths")
+	var manager: Node = await start_level(1)
+	var hud: Node = manager.find_child("HUD", true, false)
+	LevelState.gold = 1_000_000
+
+	# Choosing a path in the tower panel
+	var archer: Tower = add_tower(manager, GameC.TowerType.ARCHER, Vector2(-400, -400))
+	LevelState.tower_selection = archer
+	SignalBus.upgrade_tower.emit(-1)
+	await wait_frames(2)
+	check(archer.lvl == 2 and archer.needs_path_choice(), "level 2 is the branch point")
+	SignalBus.upgrade_tower.emit(-1)
+	check(archer.lvl == 2, "upgrading at the branch point needs a path")
+	check(hud.path_row.visible and hud.upgrade_button.disabled, "the panel asks for a path before Upgrade works")
+	hud.set_previewing(1)
+	check(hud.next_upgrade_label.text.begins_with("Volley"), "hovering a path describes it")
+	hud.set_previewing(-2)
+	hud.path_buttons[0].button_pressed = true
+	await wait_frames(1)
+	check(not hud.upgrade_button.disabled and hud.next_upgrade_label.text.begins_with("Sniper"),
+		"picking a path enables Upgrade and describes it")
+	var gold_before: int = LevelState.gold
+	hud.upgrade_selected_tower()
+	await wait_frames(2)
+	check(archer.lvl == 3 and archer.path == 0 and LevelState.gold == gold_before - 200, "Upgrade buys the picked path")
+	check(archer.target_mode == Tower.TargetMode.STRONGEST, "Sniper switches the target mode to Strongest")
+	check(hud.tower_type_label.text == "Sniper Archer" and not hud.path_row.visible, "the panel shows the chosen path")
+	check(archer.get_sell_value() == int((200 + 100 + 200) * GameC.SELL_REFUND), "sell value includes the path")
+
+	# The panel fits above the bottom of the screen in every tower state.
+	var tallest: float = 0
+	for t_type: GameC.TowerType in GameC.tower_types():
+		var data: TowerDef = GameC.tower(t_type)
+		var states: Array = [[data.levels.size(), -1]]
+		for p in data.paths.size():
+			states.append([data.max_level(), p])
+		for state: Array in states:
+			var tower: Tower = add_tower(manager, t_type, Vector2(-400, -400), state[0], state[1])
+			LevelState.tower_selection = tower
+			await wait_frames(2)
+			tallest = maxf(tallest, hud.tower_info_panel.get_global_rect().end.y)
+			tower.queue_free()
+	check(tallest <= 1048, "the tower panel always fits on screen (lowest edge %d)" % tallest)
+	LevelState.tower_selection = null
+
+	# Archer: Volley fans out arrows; Sniper's every 3rd shot is a power shot.
+	var tank: SlimeBase = spawn_slime(manager, GameC.EnemyType.TANK_SLIME, 150)
+	await wait_frames(2)
+	tank.speed = 0
+	var volley: Tower = add_tower(manager, GameC.TowerType.ARCHER, tank.get_hit_position() + Vector2(0, 40), 4, 1)
+	await wait_frames(3)
+	volley.try_attack()
+	check(arrows_of(volley).size() == 3, "Volley fires 3 arrows")
+	volley.queue_free()
+
+	# Sniper: a green slime sits right between the tower and the tank it aims at.
+	var blocker: SlimeBase = spawn_slime(manager, GameC.EnemyType.GREEN_SLIME, tank.progress + 20)
+	await wait_frames(2)
+	blocker.speed = 0
+	var behind: Vector2 = blocker.get_hit_position() + (blocker.get_hit_position() - tank.get_hit_position()).normalized() * 30
+	var sniper: Tower = add_tower(manager, GameC.TowerType.ARCHER, behind, 4, 0)
+	sniper.target_mode = Tower.TargetMode.STRONGEST
+	tank.max_health = 10000
+	tank.health = 10000
+	tank.armor = 10
+	await wait_frames(3)
+	var damages: Array[int] = []
+	var trail_seen: bool = false
+	for shot in 3:
+		var before: int = tank.health
+		sniper.try_attack()
+		for frame in 30:
+			await wait_frames(1)
+			trail_seen = trail_seen or sniper.targeter.get_children().any(func(n: Node) -> bool: return n is ArrowTrail)
+			if arrows_of(sniper).is_empty():
+				break
+		damages.append(before - tank.health)
+	tank.armor = 0
+	check(damages == [40, 40, 120], "Sniper arrows land through armor, with a power shot every 3rd shot %s" % [damages])
+	check(not blocker.is_dead and blocker.health == blocker.max_health, "Sniper arrows pass through slimes in the way")
+	check(trail_seen, "Sniper arrows leave a trail")
+	await wait_frames(20)
+	check(not sniper.targeter.get_children().any(func(n: Node) -> bool: return n is ArrowTrail), "arrow trails fade away")
+	sniper.queue_free()
+	blocker.queue_free()
+
+	# Fireball: Meteor knocks slimes back (not bosses); Inferno burns and leaves a fire patch.
+	var boss: SlimeBase = spawn_slime(manager, GameC.EnemyType.SLIME_BOSS_ONE, 400)
+	await wait_frames(2)
+	boss.speed = 0
+	var tank_at: float = tank.progress
+	var boss_at: float = boss.progress
+	for slime: SlimeBase in [tank, boss]:
+		var meteor: FireballExplosion = Fireball.EXPLOSION_SCENE.instantiate()
+		meteor.damage = 10
+		meteor.blast_radius = 30
+		meteor.knockback = 35
+		manager.add_child(meteor)
+		meteor.global_position = slime.get_hit_position()
+	await wait_frames(20)
+	check(is_equal_approx(tank.progress, tank_at - 35), "Meteor knocks slimes back")
+	check(is_equal_approx(boss.progress, boss_at), "bosses can't be knocked back")
+
+	var inferno: FireballExplosion = Fireball.EXPLOSION_SCENE.instantiate()
+	inferno.damage = 10
+	inferno.blast_radius = 30
+	inferno.burn_dps = 20
+	inferno.fire_patch_time = 0.5
+	manager.add_child(inferno)
+	inferno.global_position = tank.get_hit_position()
+	await wait_frames(20)
+	var enemy_path: Node = manager.find_child("EnemyPath", true, false)
+	var patches: Array = enemy_path.get_children().filter(func(n: Node) -> bool: return n is FirePatch)
+	check(tank.has_effect(SlimeBase.Effect.BURN) and patches.size() == 1, "Inferno sets slimes on fire and leaves a fire patch")
+	await wait_frames(80)
+	check(enemy_path.get_children().filter(func(n: Node) -> bool: return n is FirePatch).is_empty(), "fire patches burn out")
+
+	# Zap: Overcharge stuns for longer and weakens the slime.
+	var zap: Tower = add_tower(manager, GameC.TowerType.ZAP, tank.get_hit_position() + Vector2(0, 40), 4, 1)
+	tank.effects.clear()
+	await wait_frames(3)
+	zap.try_attack()
+	await wait_frames(1)
+	check(tank.is_stunned() and tank.effect_strength(SlimeBase.Effect.WEAKENED) == 1.0, "Overcharge stuns and weakens")
+	var hp: int = tank.health
+	tank.take_damage(10)
+	check(tank.health == hp - 20, "weakened slimes take double damage from Paralyze")
+	zap.queue_free()
+
+	# Beam: Prism splits onto several slimes; Focus heats up on one target.
+	var prism: Tower = add_tower(manager, GameC.TowerType.BEAM, tank.get_hit_position() + Vector2(0, 30), 4, 1)
+	var second: SlimeBase = spawn_slime(manager, GameC.EnemyType.TANK_SLIME, tank.progress + 12)
+	await wait_frames(2)
+	second.speed = 0
+	await wait_frames(3)
+	var lit: int = prism.beams.filter(func(b: Line2D) -> bool: return b.visible).size()
+	check(prism.beams.size() == 3 and lit == 2, "Prism has 3 beams and lights one per slime in range (%d)" % lit)
+	prism.queue_free()
+	var focus: Tower = add_tower(manager, GameC.TowerType.BEAM, boss.get_hit_position() + Vector2(0, 40), 4, 0)
+	await wait_frames(70)
+	check(focus.focus_target == boss and focus.ramp_bonus() >= 15, "Focus heats up on a held target (+%d)" % focus.ramp_bonus())
+
+## At high game speeds, normal arrows and fireball explosions still hit: physics ticks scale with
+## game speed (LevelState.set_time_scale), so projectiles can't skip past small slimes.
+func test_fast_forward() -> void:
+	print("Fast-forward")
+	var manager: Node = await start_level(1)
+	for speed: int in [3, 10]:
+		LevelState.set_time_scale(speed)
+		var slime: SlimeBase = spawn_slime(manager, GameC.EnemyType.GREEN_SLIME, 300) # Smallest hitbox
+		await wait_frames(2)
+		slime.speed = 0
+		slime.max_health = 100000
+		slime.health = 100000
+		var archer: Tower = add_tower(manager, GameC.TowerType.ARCHER, slime.get_hit_position() + Vector2(70, 10))
+		archer.atk_cooldown_progress = -1e9 # Only the shots fired below
+		await wait_frames(3)
+		var hits: int = 0
+		for shot in 8:
+			var before: int = slime.health
+			archer.try_attack()
+			await wait_frames(10)
+			if slime.health < before:
+				hits += 1
+		check(hits == 8, "at %dx speed, arrows hit a small slime (%d of 8)" % [speed, hits])
+
+		var before_blast: int = slime.health
+		var blast: FireballExplosion = Fireball.EXPLOSION_SCENE.instantiate()
+		blast.damage = 10
+		manager.add_child(blast)
+		blast.global_position = slime.get_hit_position()
+		await wait_frames(10)
+		check(slime.health < before_blast, "at %dx speed, fireball explosions still deal damage" % speed)
+		archer.queue_free()
+		slime.queue_free()
+	LevelState.set_time_scale(1)
+	check(Engine.physics_ticks_per_second == 60, "physics ticks go back to 60 at normal speed")
 
 ## Fills the map with every tower type, upgrades them, sells one, then plays every wave.
 func test_level_win(level: int) -> void:
@@ -231,6 +428,9 @@ func test_level_win(level: int) -> void:
 	var hud: Node = manager.find_child("HUD", true, false)
 	check(hud.tower_buttons.size() == GameC.tower_types().size(), "HUD has a button per tower")
 
+	# Before any towers exist, so nothing else hits the test slimes.
+	await check_slimes_upright(manager)
+
 	LevelState.gold = 1_000_000
 	var towers: Array[Tower] = build_towers(manager, 60)
 	var built_types: Dictionary = {}
@@ -239,11 +439,16 @@ func test_level_win(level: int) -> void:
 	check(towers.size() > 10, "built %d towers" % towers.size())
 	check(built_types.size() == GameC.tower_types().size(), "built every tower type")
 
-	for tower in towers:
+	# Alternate paths so every tower type gets played on both of its paths.
+	var paths_used: Dictionary = {}
+	for i in towers.size():
+		var tower: Tower = towers[i]
 		LevelState.tower_selection = tower
 		while not tower.is_max_level():
-			SignalBus.upgrade_tower.emit()
+			SignalBus.upgrade_tower.emit(i % 2)
+		paths_used[[tower.tower_type, tower.path]] = true
 	check(towers.all(func(t: Tower) -> bool: return t.is_max_level()), "upgraded every tower to max")
+	check(paths_used.size() == 1 + 2 * (GameC.tower_types().size() - 1), "every tower type built on each of its paths")
 
 	var gold_before: int = LevelState.gold
 	var sold: Tower = towers.pop_back()
@@ -252,7 +457,6 @@ func test_level_win(level: int) -> void:
 	check(LevelState.gold > gold_before, "selling refunds gold")
 
 	var rp_before: int = GameState.rp
-	await check_slimes_upright(manager)
 	await play_until_over()
 	check(LevelState.level_won, "level %d won (wave %d)" % [level, LevelState.wave])
 	check(GameState.rp == rp_before + LevelState.earned_rp, "earned RP was banked once")
@@ -275,21 +479,28 @@ func check_slimes_upright(manager: Node) -> void:
 	var spawner: Node = manager.find_child("Spawner", true, false)
 	var path: Path2D = manager.find_child("EnemyPath", true, false)
 	var tilted: PackedStringArray = []
+	var still_lit: PackedStringArray = []
 	for e_type: GameC.EnemyType in GameC.enemy_types():
 		if GameC.enemy(e_type).scene == null:
 			continue
 		spawner.spawn_enemy(e_type)
 		await wait_frames(2)
-		for node in path.get_children():
-			if node is SlimeBase and not is_zero_approx(node.rotation):
-				tilted.append(GameC.EnemyType.find_key(node.enemy_type))
-			if node is SlimeBase:
-				node.queue_free()
+		var slimes: Array = path.get_children().filter(func(n: Node) -> bool: return n is SlimeBase)
+		for slime: SlimeBase in slimes:
+			if not is_zero_approx(slime.rotation):
+				tilted.append(GameC.EnemyType.find_key(slime.enemy_type))
+			slime.take_damage(1)
+		await wait_frames(30) # Half a second: well past the hit flash
+		for slime: SlimeBase in slimes:
+			if slime.modulate != Color.WHITE:
+				still_lit.append(GameC.EnemyType.find_key(slime.enemy_type))
+			slime.queue_free()
 		await wait_frames(1)
 	check(tilted.is_empty(), "slimes are upright %s" % ("" if tilted.is_empty() else str(tilted)))
+	check(still_lit.is_empty(), "every slime's hit flash ends %s" % ("" if still_lit.is_empty() else str(still_lit)))
 
 func play_until_over() -> void:
-	Engine.time_scale = 1
+	LevelState.set_time_scale(1)
 	for frame in MAX_LEVEL_FRAMES:
 		if LevelState.is_level_over():
 			return

@@ -63,12 +63,20 @@ func _run() -> void:
 	await wait(2)
 	save("hud_level.png")
 
-	# The tower info panel for every tower type, at level 1 and at max level, plus the
-	# upgrade preview you see while hovering the Upgrade button.
+	# The tower info panel for every tower type: level 1 (and the Upgrade preview), the branch
+	# point (hovering path B, then path A picked) and each path at max level.
 	var hud_node: Node = manager.find_child("HUD", true, false)
 	var spot_index: int = 0
 	for t_type in GameC.tower_types():
-		for lvl in [1, GameC.tower(t_type).max_level()]:
+		var data: TowerDef = GameC.tower(t_type)
+		var states: Array = [[1, -1]]
+		if data.has_paths():
+			states.append([data.levels.size(), -1])
+			for p in data.paths.size():
+				states.append([data.max_level(), p])
+		else:
+			states.append([data.max_level(), -1])
+		for state: Array in states:
 			var tower: Tower = null
 			while tower == null and spot_index < points.size():
 				tower = manager.try_build_tower(t_type, manager.calc_grid_pos(
@@ -77,15 +85,24 @@ func _run() -> void:
 			if tower == null:
 				continue
 			LevelState.gold = 100000
-			tower.set_tower_level(lvl)
+			tower.set_tower_level(state[0], state[1])
 			LevelState.tower_selection = tower
 			await wait(2)
-			var name: String = GameC.TowerType.find_key(t_type).to_lower()
-			save("panel_%s_%d.png" % [name, lvl])
-			if not tower.is_max_level():
+			var name: String = "panel_%s_%d%s" % [GameC.TowerType.find_key(t_type).to_lower(), state[0],
+				"" if state[1] < 0 else "_" + data.paths[state[1]].name.to_lower()]
+			save(name + ".png")
+			if tower.needs_path_choice():
+				hud_node.set_previewing(1)
+				await wait(1)
+				save(name + "_hover_path_b.png")
+				hud_node.set_previewing(-2)
+				hud_node.path_buttons[0].button_pressed = true
+				await wait(2)
+				save(name + "_picked_path_a.png")
+			elif state[0] == 1:
 				hud_node.show_upgrade_preview(true)
 				await wait(1)
-				save("panel_%s_%d_hover.png" % [name, lvl])
+				save(name + "_hover.png")
 				hud_node.show_upgrade_preview(false)
 
 	# Placing a tower

@@ -78,8 +78,18 @@ Save conversion moved to the economy step: it's only needed once RP changes scal
 
 ## 3. Tower paths
 
-Levels 1–2 are shared. At level 3 you choose path A or B, and each path has two levels (3 and 4).
-Choosing one locks the other until you sell the tower.
+**Done (v0.2.8), except art.** Levels 1–2 are shared. At level 3 you choose path A or B, and
+each path has two levels (3 and 4). Choosing one locks the other until you sell the tower. Both
+paths cost the same at each level. The numbers live in `data/towers/*.tres` (`TowerDef.paths`)
+and are first guesses to tune in play.
+
+In the tower panel at level 2, the two path buttons pick a path (hovering one describes it and
+previews its stats; worse stats show in orange), then Upgrade buys it. Sniper and Focus switch
+the tower to the Strongest target mode when picked.
+
+**Still to do:** path sprites. Every path reuses the old level 3/4 frames for now, so Sniper and
+Volley (etc.) look the same. Each `TowerLevel` has a `sprite_frame` to point at new frames once
+`tools/art/tower_sheet.py` draws them.
 
 | Tower | Path A | Path B |
 |---|---|---|
@@ -91,16 +101,16 @@ Choosing one locks the other until you sell the tower.
 
 Inferno makes healers a counterplay question instead of a damage race.
 
-### Example: Archer on the ×10 scale
+### What was built (v0.2.8)
 
-| Level | Name | Changes |
-|---|---|---|
-| 1 | — | 10 damage, 80 range, 1 attack every 1.4s, pierce 1 |
-| 2 | Better Bows | damage 12, range 100, cooldown 1.2s (bundle) |
-| 3A | Longbow | damage 30, range 160, cooldown 2.0s, ignores 5 armor, targets strongest by default |
-| 4A | Deadeye | **every 3rd shot deals triple damage** (focus) |
-| 3B | Spread Shot | **fires 3 arrows in a spread** (focus), damage 8 each, cooldown 1.0s |
-| 4B | Quiver | cooldown 0.7s, pierce 2, range 110 (bundle) |
+| Tower (cost) | Shared levels | Path A, levels 3 / 4 | Path B, levels 3 / 4 |
+|---|---|---|---|
+| Archer (200) | 2 Better bows (100g): dmg 12, range 100, 0.83/s | **Sniper** (200g / 300g): fast arrows that steer onto the target and pass through other slimes (nothing blocks them, they can't miss), with a pixel trail, dmg 30 → 40, range 160 → 180, 0.5/s, armor pierce 5 → 10; level 4 adds a power shot (×3 damage every 3rd shot) | **Volley** (200g / 300g): 3 arrows, dmg 8 → 10, 1/s → 1.43/s, pierce 1 → 2 |
+| Fireball (500) | 2 Hotter flames (400g): dmg 20, range 65, 0.45/s | **Inferno** (500g / 700g): burn 20 → 40/s for 2s, fire patch 3 → 4s, 0.5 → 0.59/s | **Meteor** (500g / 700g): dmg 40 → 70, blast 55 → 70 (was 35), knockback 20 → 35 px, 0.33/s |
+| Zap (350) | 2 Capacitors (250g): chain 4, 0.33/s | **Storm** (450g / 600g): chain 7 → 10, chain reach 160 → 200 (was 120), dmg 15 | **Overcharge** (450g / 600g): stun 1.0 → 1.5s, stunned slimes take +50% → +100% damage, dmg 20 → 25 |
+| Beam (1100) | 2 Focusing lens (650g): range 80, 5/s | **Focus** (1000g / 1400g): dmg 15 → 20, +10 → +20 per second held, up to +20 → +40 | **Prism** (1000g / 1400g): 2 → 3 beams on different slimes, dmg 10 → 15 |
+
+Bosses can't be knocked back (`EnemyDef.knockback_immune`).
 
 ## 4. Castle arrow
 
@@ -204,7 +214,7 @@ Redo both levels after the new towers and enemies are in.
 
 1. ~~Commit spruce-up and branch off to `rework`.~~ Done.
 2. ~~Foundation: data Resources, ×10 numbers, status effects, targeting modes.~~ Done (v0.2.7).
-3. Paths for Archer, Fireball, Zap and Beam.
+3. ~~Paths for Archer, Fireball, Zap and Beam.~~ Done (v0.2.8). Path sprites still to draw.
 4. Castle arrow.
 5. Economy, RP and research tree together, since they depend on each other. Tune them once the
    paths exist. Includes converting or resetting existing saves, which hold thousands of RP on

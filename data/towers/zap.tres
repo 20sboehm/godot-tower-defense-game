@@ -1,50 +1,111 @@
 [gd_resource type="Resource" script_class="TowerDef" format=3]
 
 [ext_resource type="Script" path="res://data/tower_level.gd" id="1_d6c5b"]
+[ext_resource type="Script" path="res://data/tower_path.gd" id="2_0t2f0"]
 [ext_resource type="PackedScene" path="res://entities/towers/scenes/tower_zap.tscn" id="2_ysdym"]
 [ext_resource type="Script" path="res://data/tower_def.gd" id="3_0t2f0"]
 [ext_resource type="Texture2D" path="res://entities/towers/tower_zap.png" id="4_7gc8x"]
 
-[sub_resource type="Resource" id="Resource_acyff"]
+[sub_resource type="Resource" id="Resource_7gc8x"]
 script = ExtResource("1_d6c5b")
 upgrade_desc = "Base stats"
 stats = {
 "atk_cooldown": 3.6,
 "atk_range": 70,
 "damage": 10,
+"stun_time": 0.5,
 "zap_count": 3
+}
+
+[sub_resource type="Resource" id="Resource_acyff"]
+script = ExtResource("1_d6c5b")
+upgrade_cost = 250
+upgrade_desc = "Capacitors"
+stats = {
+"atk_cooldown": 3.0,
+"atk_range": 75,
+"damage": 10,
+"stun_time": 0.5,
+"zap_count": 4
 }
 
 [sub_resource type="Resource" id="Resource_hnbb8"]
 script = ExtResource("1_d6c5b")
-upgrade_cost = 250
-upgrade_desc = "+2 zap chain"
+upgrade_cost = 450
+upgrade_desc = "Chain lightning"
 stats = {
-"atk_cooldown": 3.6,
-"atk_range": 70,
-"damage": 10,
-"zap_count": 5
+"atk_cooldown": 2.6,
+"atk_range": 80,
+"chain_range": 160,
+"damage": 15,
+"stun_time": 0.5,
+"zap_count": 7
 }
+sprite_frame = 2
 
 [sub_resource type="Resource" id="Resource_upusf"]
 script = ExtResource("1_d6c5b")
+upgrade_cost = 600
+upgrade_desc = "Tempest"
+stats = {
+"atk_cooldown": 2.0,
+"atk_range": 85,
+"chain_range": 200,
+"damage": 15,
+"stun_time": 0.5,
+"zap_count": 10
+}
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_vowt4"]
+script = ExtResource("2_0t2f0")
+name = "Storm"
+description = "Longer chains that leap further."
+levels = Array[ExtResource("1_d6c5b")]([SubResource("Resource_hnbb8"), SubResource("Resource_upusf")])
+
+[sub_resource type="Resource" id="Resource_nhp17"]
+script = ExtResource("1_d6c5b")
 upgrade_cost = 450
-upgrade_desc = "Attack delay -40%"
+upgrade_desc = "Overcharge"
+stats = {
+"atk_cooldown": 2.6,
+"atk_range": 75,
+"damage": 20,
+"stun_bonus": 0.5,
+"stun_time": 1.0,
+"zap_count": 4
+}
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_exusf"]
+script = ExtResource("1_d6c5b")
+upgrade_cost = 600
+upgrade_desc = "Paralyze"
 stats = {
 "atk_cooldown": 2.2,
-"atk_range": 70,
-"damage": 10,
+"atk_range": 80,
+"damage": 25,
+"stun_bonus": 1.0,
+"stun_time": 1.5,
 "zap_count": 5
 }
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_4tf4q"]
+script = ExtResource("2_0t2f0")
+name = "Overcharge"
+description = "Long stuns. Stunned slimes take more damage."
+levels = Array[ExtResource("1_d6c5b")]([SubResource("Resource_nhp17"), SubResource("Resource_exusf")])
 
 [resource]
 script = ExtResource("3_0t2f0")
 type = 3
 label = "Zap Tower"
-description = "Zaps enemies, pausing their movement and ability cooldowns for a short time."
+description = "Zaps a chain of slimes, stunning each one briefly. Upgrades lead to Storm or Overcharge."
 scene = ExtResource("2_ysdym")
 sprite = ExtResource("4_7gc8x")
 hotkey = 90
 cost = 350
 unlock_rp_cost = 500
-levels = Array[ExtResource("1_d6c5b")]([SubResource("Resource_acyff"), SubResource("Resource_hnbb8"), SubResource("Resource_upusf")])
+levels = Array[ExtResource("1_d6c5b")]([SubResource("Resource_7gc8x"), SubResource("Resource_acyff")])
+paths = Array[ExtResource("2_0t2f0")]([SubResource("Resource_vowt4"), SubResource("Resource_4tf4q")])

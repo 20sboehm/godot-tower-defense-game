@@ -316,116 +316,133 @@ horizontal_alignment = 2
 unique_name_in_owner = true
 layout_mode = 2
 offset_left = 16.0
-offset_top = 432.0
+offset_top = 420.0
 offset_right = 416.0
 offset_bottom = 996.0
 
-[node name="Content" type="Control" parent="RightSide/TowerInfoPanel"]
+[node name="Content" type="VBoxContainer" parent="RightSide/TowerInfoPanel"]
+unique_name_in_owner = true
 layout_direction = 2
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 18.0
+offset_right = -24.0
+offset_bottom = 560.0
 grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="TowerIcon" type="TextureRect" parent="RightSide/TowerInfoPanel/Content"]
+[node name="Header" type="HBoxContainer" parent="RightSide/TowerInfoPanel/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="TowerIcon" type="TextureRect" parent="RightSide/TowerInfoPanel/Content/Header"]
 unique_name_in_owner = true
 texture_filter = 1
-layout_mode = 0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 116.0
-offset_bottom = 116.0
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+mouse_filter = 2
 stretch_mode = 3
 
-[node name="TowerType" type="Label" parent="RightSide/TowerInfoPanel/Content"]
+[node name="Titles" type="VBoxContainer" parent="RightSide/TowerInfoPanel/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="TowerType" type="Label" parent="RightSide/TowerInfoPanel/Content/Header/Titles"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 128.0
-offset_top = 18.0
-offset_right = 388.0
-offset_bottom = 56.0
+layout_mode = 2
 theme_override_colors/font_color = Color(0.957, 0.839, 0.447, 1)
 text = "Fireball Tower"
 
-[node name="TowerLevel" type="Label" parent="RightSide/TowerInfoPanel/Content"]
+[node name="TowerLevel" type="Label" parent="RightSide/TowerInfoPanel/Content/Header/Titles"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 128.0
-offset_top = 54.0
-offset_right = 388.0
-offset_bottom = 92.0
+layout_mode = 2
 text = "Level 2 / 3"
 
-[node name="LevelPips" type="HBoxContainer" parent="RightSide/TowerInfoPanel/Content"]
+[node name="LevelPips" type="HBoxContainer" parent="RightSide/TowerInfoPanel/Content/Header/Titles"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 128.0
-offset_top = 96.0
-offset_right = 356.0
-offset_bottom = 114.0
+layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 6
 
 [node name="Stats" type="VBoxContainer" parent="RightSide/TowerInfoPanel/Content"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 24.0
-offset_top = 134.0
-offset_right = 376.0
-offset_bottom = 300.0
-theme_override_constants/separation = 2
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
 
 [node name="NextUpgrade" type="Label" parent="RightSide/TowerInfoPanel/Content"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 24.0
-offset_top = 304.0
-offset_right = 376.0
-offset_bottom = 384.0
+layout_mode = 2
 text = "Next: Damage +1"
 autowrap_mode = 2
 
-[node name="TargetLabel" type="Label" parent="RightSide/TowerInfoPanel/Content"]
+[node name="PathRow" type="HBoxContainer" parent="RightSide/TowerInfoPanel/Content"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 24.0
-offset_top = 392.0
-offset_right = 150.0
-offset_bottom = 448.0
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="PathAButton" type="Button" parent="RightSide/TowerInfoPanel/Content/PathRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+text = "Sniper"
+
+[node name="PathBButton" type="Button" parent="RightSide/TowerInfoPanel/Content/PathRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+text = "Volley"
+
+[node name="TargetRow" type="HBoxContainer" parent="RightSide/TowerInfoPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TargetLabel" type="Label" parent="RightSide/TowerInfoPanel/Content/TargetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.663, 0.651, 0.729, 1)
 text = "Target"
-vertical_alignment = 1
 
-[node name="TargetButton" type="Button" parent="RightSide/TowerInfoPanel/Content"]
+[node name="TargetButton" type="Button" parent="RightSide/TowerInfoPanel/Content/TargetRow"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 150.0
-offset_top = 392.0
-offset_right = 376.0
-offset_bottom = 448.0
+custom_minimum_size = Vector2(226, 56)
+layout_mode = 2
 focus_mode = 0
 text = "Strongest"
 
-[node name="UpgradeButton" type="Button" parent="RightSide/TowerInfoPanel/Content"]
+[node name="ButtonRow" type="HBoxContainer" parent="RightSide/TowerInfoPanel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="UpgradeButton" type="Button" parent="RightSide/TowerInfoPanel/Content/ButtonRow"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 24.0
-offset_top = 460.0
-offset_right = 190.0
-offset_bottom = 548.0
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 text = "Upgrade
 0g"
 
-[node name="SellButton" type="Button" parent="RightSide/TowerInfoPanel/Content"]
+[node name="SellButton" type="Button" parent="RightSide/TowerInfoPanel/Content/ButtonRow"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 210.0
-offset_top = 460.0
-offset_right = 376.0
-offset_bottom = 548.0
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 text = "Sell
 0g"

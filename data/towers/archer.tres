@@ -1,11 +1,12 @@
 [gd_resource type="Resource" script_class="TowerDef" format=3]
 
 [ext_resource type="Script" path="res://data/tower_level.gd" id="1_41dcb"]
+[ext_resource type="Script" path="res://data/tower_path.gd" id="2_54bqq"]
 [ext_resource type="PackedScene" path="res://entities/towers/scenes/tower_archer.tscn" id="2_dledb"]
 [ext_resource type="Script" path="res://data/tower_def.gd" id="3_54bqq"]
 [ext_resource type="Texture2D" path="res://entities/towers/tower_archer.png" id="4_xlavq"]
 
-[sub_resource type="Resource" id="Resource_4pq7f"]
+[sub_resource type="Resource" id="Resource_xlavq"]
 script = ExtResource("1_41dcb")
 upgrade_desc = "Base stats"
 stats = {
@@ -15,46 +16,93 @@ stats = {
 "pierce": 1
 }
 
-[sub_resource type="Resource" id="Resource_vsx0p"]
+[sub_resource type="Resource" id="Resource_4pq7f"]
 script = ExtResource("1_41dcb")
 upgrade_cost = 100
-upgrade_desc = "Attack range +40%"
+upgrade_desc = "Better bows"
 stats = {
-"atk_cooldown": 1.4,
-"atk_range": 112,
-"damage": 10,
+"atk_cooldown": 1.2,
+"atk_range": 100,
+"damage": 12,
 "pierce": 1
 }
 
+[sub_resource type="Resource" id="Resource_vsx0p"]
+script = ExtResource("1_41dcb")
+upgrade_cost = 200
+upgrade_desc = "Longbow"
+stats = {
+"armor_pierce": 5,
+"atk_cooldown": 2.0,
+"atk_range": 160,
+"damage": 30,
+"aimed_shot": 1
+}
+sprite_frame = 2
+
 [sub_resource type="Resource" id="Resource_6fvoe"]
 script = ExtResource("1_41dcb")
-upgrade_cost = 150
-upgrade_desc = "Arrow pierce +1"
+upgrade_cost = 300
+upgrade_desc = "Power shots"
 stats = {
-"atk_cooldown": 1.4,
-"atk_range": 120,
-"damage": 10,
-"pierce": 2
+"armor_pierce": 10,
+"atk_cooldown": 2.0,
+"atk_range": 180,
+"crit_every": 3,
+"crit_mult": 3,
+"damage": 40,
+"aimed_shot": 1
 }
+sprite_frame = 3
 
 [sub_resource type="Resource" id="Resource_ie6lr"]
+script = ExtResource("2_54bqq")
+name = "Sniper"
+description = "Long range, big hits, ignores armor."
+sets_target_mode = true
+target_mode = 2
+levels = Array[ExtResource("1_41dcb")]([SubResource("Resource_vsx0p"), SubResource("Resource_6fvoe")])
+
+[sub_resource type="Resource" id="Resource_5hha2"]
 script = ExtResource("1_41dcb")
-upgrade_cost = 250
-upgrade_desc = "Attack delay -50%"
+upgrade_cost = 200
+upgrade_desc = "Spread shot"
 stats = {
+"arrows": 3,
+"atk_cooldown": 1.0,
+"atk_range": 100,
+"damage": 8,
+"pierce": 1
+}
+sprite_frame = 2
+
+[sub_resource type="Resource" id="Resource_7pv5l"]
+script = ExtResource("1_41dcb")
+upgrade_cost = 300
+upgrade_desc = "Full quiver"
+stats = {
+"arrows": 3,
 "atk_cooldown": 0.7,
-"atk_range": 120,
+"atk_range": 110,
 "damage": 10,
 "pierce": 2
 }
+sprite_frame = 3
+
+[sub_resource type="Resource" id="Resource_blmwk"]
+script = ExtResource("2_54bqq")
+name = "Volley"
+description = "Fires a spread of arrows at once."
+levels = Array[ExtResource("1_41dcb")]([SubResource("Resource_5hha2"), SubResource("Resource_7pv5l")])
 
 [resource]
 script = ExtResource("3_54bqq")
 type = 1
 label = "Archer Tower"
-description = "Shoots arrows at the closest slime. Upgrades add range, pierce and attack speed."
+description = "Shoots arrows at one slime at a time. Upgrades lead to Sniper or Volley."
 scene = ExtResource("2_dledb")
 sprite = ExtResource("4_xlavq")
 hotkey = 65
 cost = 200
-levels = Array[ExtResource("1_41dcb")]([SubResource("Resource_4pq7f"), SubResource("Resource_vsx0p"), SubResource("Resource_6fvoe"), SubResource("Resource_ie6lr")])
+levels = Array[ExtResource("1_41dcb")]([SubResource("Resource_xlavq"), SubResource("Resource_4pq7f")])
+paths = Array[ExtResource("2_54bqq")]([SubResource("Resource_ie6lr"), SubResource("Resource_blmwk")])
