@@ -12,7 +12,25 @@ const ICED_TINT: Color = Color(1, 2.3, 2.3)
 const ICED_SPEED: float = 0.5
 const WARM_SPEED: float = 1.5
 
+## Which slime in range a tower attacks. Picked per tower in the tower panel.
+enum TargetMode {
+	FIRST, ## Furthest along the path
+	LAST, ## Least far along the path
+	STRONGEST, ## Most health left (ties: furthest along)
+	CLOSEST, ## Closest to the tower
+}
+const TARGET_MODE_NAMES: Dictionary = {
+	TargetMode.FIRST: "First",
+	TargetMode.LAST: "Last",
+	TargetMode.STRONGEST: "Strongest",
+	TargetMode.CLOSEST: "Closest",
+}
+const DEFAULT_TARGET_MODE: TargetMode = TargetMode.CLOSEST
+
 var tower_type: GameC.TowerType
+var target_mode: TargetMode = DEFAULT_TARGET_MODE
+## False for towers that don't attack slimes (the oven), which hides the targeting control.
+var uses_targeting: bool = true
 var lvl: int = 1
 var tower_range: float
 var atk_cooldown: float
@@ -111,8 +129,32 @@ static func get_closest_enemy(from: Vector2, enemies: Array[SlimeBase]) -> Slime
 			closest = enemy
 	return closest
 
+## The slime this tower should attack now, by its target mode, or null.
 func get_target() -> SlimeBase:
-	return get_closest_enemy(targeter.global_position, get_enemies_in_range())
+	return pick_target(get_enemies_in_range())
+
+func pick_target(enemies: Array[SlimeBase]) -> SlimeBase:
+	if target_mode == TargetMode.CLOSEST:
+		return get_closest_enemy(targeter.global_position, enemies)
+	var best: SlimeBase = null
+	for enemy in enemies:
+		if best == null or _ranks_above(enemy, best):
+			best = enemy
+	return best
+
+func _ranks_above(a: SlimeBase, b: SlimeBase) -> bool:
+	match target_mode:
+		TargetMode.LAST:
+			return a.progress < b.progress
+		TargetMode.STRONGEST:
+			return a.health > b.health or (a.health == b.health and a.progress > b.progress)
+		_: # FIRST
+			return a.progress > b.progress
+
+## Steps through the target modes; `step` is 1 for the next one, -1 for the previous one.
+func cycle_target_mode(step: int = 1) -> void:
+	var count: int = TargetMode.size()
+	target_mode = (((target_mode + step) % count + count) % count) as TargetMode
 
 func angle_to(enemy: SlimeBase) -> float:
 	return targeter.global_position.angle_to_point(enemy.get_hit_position())

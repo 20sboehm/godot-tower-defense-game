@@ -19,7 +19,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
-	if is_dead or is_zapped:
+	if is_dead or is_stunned():
 		return
 
 	heal_cooldown_progress += delta

@@ -14,6 +14,7 @@ func _init() -> void:
 	tower_type = GameC.TowerType.OVEN
 	ice_immune = true
 	warm_immune = true
+	uses_targeting = false
 
 func try_attack() -> bool:
 	var wave_scale: float = tower_range / GLOW_BASE_RANGE

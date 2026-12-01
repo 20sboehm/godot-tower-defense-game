@@ -133,8 +133,6 @@ texture = ExtResource("3_k6p5o")
 [node name="FlashTimer" type="Timer" parent="."]
 wait_time = 0.15
 
-[node name="ZapTimer" type="Timer" parent="."]
-
 [node name="HealTime" type="Timer" parent="."]
 one_shot = true
 

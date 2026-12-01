@@ -1,6 +1,6 @@
 class_name ZapTower
 extends Tower
-## Zaps the closest slime, then chains to nearby slimes one after another.
+## Zaps its target (by target mode), then chains to the closest slimes one after another.
 
 const CHAIN_RANGE: float = 120
 
@@ -24,7 +24,7 @@ func set_tower_level(new_lvl: int) -> void:
 func get_enemies_in_range() -> Array[SlimeBase]:
 	var unzapped: Array[SlimeBase] = []
 	for slime in super():
-		if not slime.is_zapped:
+		if not slime.is_stunned():
 			unzapped.append(slime)
 	return unzapped
 
@@ -58,7 +58,7 @@ func _unzapped_slimes_near(pos: Vector2) -> Array[SlimeBase]:
 	var slimes: Array[SlimeBase] = []
 	for node in get_tree().get_nodes_in_group("slime"):
 		var slime: SlimeBase = node.get_parent()
-		if slime.is_targetable() and not slime.is_zapped \
+		if slime.is_targetable() and not slime.is_stunned() \
 				and pos.distance_to(slime.get_hit_position()) < CHAIN_RANGE:
 			slimes.append(slime)
 	return slimes

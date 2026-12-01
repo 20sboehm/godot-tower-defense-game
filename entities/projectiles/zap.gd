@@ -22,4 +22,5 @@ static func create(_target: SlimeBase, _damage: int, length: float, angle: float
 func _ready() -> void:
 	lifetime_timer.timeout.connect(queue_free)
 	lifetime_timer.start(ZAP_TIME)
-	target.set_zapped(ZAP_TIME, damage)
+	target.take_damage(damage)
+	target.apply_effect(SlimeBase.Effect.STUN, ZAP_TIME)

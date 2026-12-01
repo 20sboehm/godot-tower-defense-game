@@ -12,6 +12,13 @@ const STAT_UP_COLOR: Color = Color("#8fd46a") # a stat the next upgrade improves
 const MUTED_COLOR: Color = Color("#a9a6ba") # stat names, next-upgrade line
 const TOWER_ICON_SCALE: int = 2 # build buttons
 const PANEL_ICON_SCALE: int = 3 # tower info panel: same pixel size as the map
+const TARGET_ROW_SPACE: float = 68 # height the Target row takes; towers without it close the gap
+const TARGET_MODE_HELP: Dictionary = {
+	Tower.TargetMode.FIRST: "the slime furthest along the path",
+	Tower.TargetMode.LAST: "the slime least far along the path",
+	Tower.TargetMode.STRONGEST: "the slime with the most health left",
+	Tower.TargetMode.CLOSEST: "the slime closest to the tower",
+}
 
 ## Stats shown in the tower panel, in order: key in TowerLevel.stats, label, number format.
 ## Towers only show the stats they have.
@@ -29,6 +36,7 @@ var tower_buttons: Dictionary = {} # GameC.TowerType -> Button
 var shown_tower: Array = [] # [tower instance id, level] the info panel was last built for
 var stat_rows: Array[Dictionary] = [] # {label, now, preview, improves} per stat in the tower panel
 var previewing_upgrade: bool = false # mouse is over the Upgrade button
+var panel_layout: Dictionary = {} # Control -> offset_top/offset_bottom as laid out in the scene
 
 ## Left side
 @onready var gold_label: Label = %GoldLabel
@@ -63,6 +71,8 @@ var previewing_upgrade: bool = false # mouse is over the Upgrade button
 @onready var level_pips: HBoxContainer = %LevelPips
 @onready var stats_box: VBoxContainer = %Stats
 @onready var next_upgrade_label: Label = %NextUpgrade
+@onready var target_label: Label = %TargetLabel
+@onready var target_button: Button = %TargetButton
 
 @onready var fps_label: Label = %FPSLabel
 
@@ -79,6 +89,9 @@ func _ready() -> void:
 		UiIcons.set_key_badge(speed_buttons()[i], str(i + 1))
 	UiIcons.set_key_badge(start_wave_button, "Enter")
 	UiIcons.set_key_badge(upgrade_button, "U")
+	UiIcons.set_key_badge(target_button, "T")
+	for control: Control in [tower_info_panel, upgrade_button, sell_button]:
+		panel_layout[control] = Vector2(control.offset_top, control.offset_bottom)
 	UiIcons.set_key_badge(unpause_button, "Esc")
 	upgrade_button.mouse_entered.connect(show_upgrade_preview.bind(true))
 	upgrade_button.mouse_exited.connect(show_upgrade_preview.bind(false))
@@ -89,6 +102,7 @@ func _ready() -> void:
 	start_wave_button.button_down.connect(func() -> void: SignalBus.wave_start.emit())
 	upgrade_button.button_down.connect(func() -> void: SignalBus.upgrade_tower.emit())
 	sell_button.button_down.connect(func() -> void: SignalBus.sell_tower.emit())
+	target_button.button_down.connect(cycle_target_mode.bind(1))
 	game_speed_one_button.button_down.connect(set_game_speed.bind(1))
 	game_speed_two_button.button_down.connect(set_game_speed.bind(2))
 	game_speed_three_button.button_down.connect(set_game_speed.bind(3))
@@ -133,6 +147,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		fps_label.visible = not fps_label.visible
 	elif keycode == KEY_U:
 		SignalBus.upgrade_tower.emit()
+	elif keycode == KEY_T:
+		cycle_target_mode(-1 if event.shift_pressed else 1)
 	elif keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
 		SignalBus.wave_start.emit()
 	elif keycode in SPEED_KEYS:
@@ -239,6 +255,27 @@ func update_upgrade_panel() -> void:
 
 	sell_button.text = "Sell\n%dg" % tower.get_sell_value()
 
+	if tower.uses_targeting:
+		target_button.text = Tower.TARGET_MODE_NAMES[tower.target_mode]
+		target_button.tooltip_text = "Attacks %s.\nClick or press T to change (Shift+T goes back)." \
+			% TARGET_MODE_HELP[tower.target_mode]
+
+## Changes the selected tower's target mode; `step` is 1 for the next mode, -1 for the previous.
+func cycle_target_mode(step: int) -> void:
+	var tower: Tower = LevelState.tower_selection
+	if tower != null and tower.uses_targeting and not LevelState.is_level_over():
+		tower.cycle_target_mode(step)
+
+## Shows the Target row only for towers that attack slimes, closing the gap when it's hidden.
+func layout_target_row(tower: Tower) -> void:
+	target_label.visible = tower.uses_targeting
+	target_button.visible = tower.uses_targeting
+	var shift: float = 0.0 if tower.uses_targeting else -TARGET_ROW_SPACE
+	for control: Control in [upgrade_button, sell_button]:
+		control.offset_top = panel_layout[control].x + shift
+		control.offset_bottom = panel_layout[control].y + shift
+	tower_info_panel.offset_bottom = panel_layout[tower_info_panel].y + shift
+
 ## Fills the tower panel: sprite at its current level, "Level x / max" with pips, each stat the
 ## tower has, and what the next upgrade does. Hovering Upgrade previews the new stat values.
 func build_tower_details(tower: Tower) -> void:
@@ -247,6 +284,7 @@ func build_tower_details(tower: Tower) -> void:
 	tower_icon.texture = UiIcons.sprite_frame(data.sprite, tower.lvl - 1, PANEL_ICON_SCALE)
 	tower_type_label.text = data.label
 	tower_level_label.text = "Level %d / %d" % [tower.lvl, max_lvl]
+	layout_target_row(tower)
 
 	for pip in level_pips.get_children():
 		pip.queue_free()

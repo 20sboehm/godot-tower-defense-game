@@ -2,22 +2,40 @@ class_name SlimeBase
 extends PathFollow2D
 ## A slime that walks along the level's path. Basic slimes use this script directly with
 ## `enemy_type` set in the inspector; slimes with abilities extend it.
+##
+## Status effects (stun, slow, burn) are timed. Re-applying an effect keeps the strongest: a
+## weaker one is ignored, an equal one refreshes the duration, a stronger one replaces it.
+## Tower hits go through take_damage(), where shields and armor apply. Burn damage skips both,
+## and a burning slime can't be healed.
 
-const FLASH_COLOR: Color = Color(2, 2, 2)
+enum Effect {
+	STUN, ## Stops moving and pauses abilities. Strength unused.
+	SLOW, ## Strength: fraction of speed removed, 0-1.
+	BURN, ## Strength: damage per second, dealt every BURN_TICK seconds.
+}
+
+const FLASH_COLOR: Color = Color(2, 2, 2) # Hit flash; stunned slimes stay this bright
+const BURN_COLOR: Color = Color(1.6, 0.85, 0.55)
+const SLOW_COLOR: Color = Color(0.7, 0.9, 1.6)
+const BURN_TICK: float = 0.5
 
 @export var enemy_type: GameC.EnemyType
 
 var is_dead: bool = false
-var is_zapped: bool = false
 var max_health: int
 var health: int
 var speed: float
 var tower_damage: int
+var armor: int ## Taken off every tower hit (down to 1 damage).
+var shield_hits: int ## Tower hits absorbed completely before damage gets through.
+
+## Active effects: Effect -> {"time": seconds left, "strength": float}.
+var effects: Dictionary = {}
+var burn_tick_progress: float = 0
 
 @onready var hitbox: Area2D = $Hitbox
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var flash_timer: Timer = $FlashTimer
-@onready var zap_timer: Timer = $ZapTimer
 @onready var sprite_2d: Sprite2D = $Sprite2D
 @onready var heal_particles: CPUParticles2D = $HealParticles
 @onready var heal_time: Timer = $HealTime
@@ -37,6 +55,8 @@ func _ready() -> void:
 	health = max_health
 	speed = data.speed
 	tower_damage = data.tower_damage
+	armor = data.armor
+	shield_hits = data.shield_hits
 
 	if health_bar:
 		BarStyle.apply_health(health_bar)
@@ -44,17 +64,16 @@ func _ready() -> void:
 	update_health_bar()
 
 	hitbox.area_entered.connect(_on_area_entered)
-	flash_timer.timeout.connect(_on_flash_timer_timeout)
-	zap_timer.timeout.connect(_on_zap_timer_timeout)
 	heal_time.timeout.connect(_on_heal_time_timeout)
 
 func _process(delta: float) -> void:
-	if is_dead or is_zapped:
-		return
-
-	progress += speed * delta
-	if progress_ratio >= 1.0:
-		queue_free()
+	if not is_dead:
+		_tick_effects(delta)
+	if not is_dead and not is_stunned():
+		progress += current_speed() * delta
+		if progress_ratio >= 1.0:
+			queue_free()
+	_update_tint()
 
 ## Where towers aim and measure distance to.
 func get_hit_position() -> Vector2:
@@ -63,31 +82,36 @@ func get_hit_position() -> Vector2:
 func is_targetable() -> bool:
 	return not is_dead
 
-func take_damage(damage: int) -> void:
-	if is_dead:
-		return
-	health -= damage
-	update_health_bar()
-	modulate = FLASH_COLOR
-	flash_timer.start()
-	if health <= 0:
-		start_dying()
+## Pixels per second right now, after slows.
+func current_speed() -> float:
+	return speed * (1.0 - effect_strength(Effect.SLOW))
 
-## Stops the slime for `time` seconds and deals damage.
-func set_zapped(time: float, damage: int) -> void:
+## ---------------------------------
+## ---------- DAMAGE ----------
+## ---------------------------------
+
+## A hit from a tower. A shield absorbs the whole hit; otherwise armor (minus the hit's
+## armor_pierce) is taken off, down to 1 damage.
+func take_damage(damage: int, armor_pierce: int = 0) -> void:
 	if is_dead:
 		return
-	flash_timer.stop()
-	health -= damage
+	flash_timer.start()
+	if shield_hits > 0:
+		shield_hits -= 1
+		return
+	lose_health(maxi(damage - maxi(armor - armor_pierce, 0), 1))
+
+## Takes health off directly, skipping shields and armor (e.g. burning).
+func lose_health(amount: int) -> void:
+	if is_dead:
+		return
+	health -= amount
 	update_health_bar()
-	modulate = FLASH_COLOR
-	is_zapped = true
-	zap_timer.start(time)
 	if health <= 0:
 		start_dying()
 
 func heal(amount: int) -> void:
-	if is_dead:
+	if is_dead or has_effect(Effect.BURN):
 		return
 	heal_particles.emitting = true
 	heal_time.start()
@@ -96,6 +120,7 @@ func heal(amount: int) -> void:
 
 func start_dying() -> void:
 	is_dead = true
+	effects.clear()
 	animation_player.play("die")
 
 ## Called by the "die" animation when it finishes.
@@ -109,6 +134,61 @@ func update_health_bar() -> void:
 	health_bar.value = health
 	health_bar.visible = health < max_health
 
+## -----------------------------------------
+## ---------- STATUS EFFECTS ----------
+## -----------------------------------------
+
+## Applies an effect for `duration` seconds (see the stacking rule at the top).
+func apply_effect(effect: Effect, duration: float, strength: float = 0) -> void:
+	if is_dead or duration <= 0:
+		return
+	if not effects.has(effect) or strength > effects[effect]["strength"]:
+		effects[effect] = {"time": duration, "strength": strength}
+	elif is_equal_approx(strength, effects[effect]["strength"]):
+		effects[effect]["time"] = maxf(effects[effect]["time"], duration)
+
+func has_effect(effect: Effect) -> bool:
+	return effects.has(effect)
+
+## The effect's strength, or 0 when it isn't active.
+func effect_strength(effect: Effect) -> float:
+	return effects[effect]["strength"] if effects.has(effect) else 0.0
+
+## Stunned slimes don't move, and abilities (healing, ice shards) wait.
+func is_stunned() -> bool:
+	return has_effect(Effect.STUN)
+
+func _tick_effects(delta: float) -> void:
+	if has_effect(Effect.BURN):
+		burn_tick_progress += delta
+		if burn_tick_progress >= BURN_TICK:
+			burn_tick_progress -= BURN_TICK
+			lose_health(maxi(roundi(effect_strength(Effect.BURN) * BURN_TICK), 1))
+			if is_dead:
+				return
+	else:
+		burn_tick_progress = 0
+
+	for effect: Effect in effects.keys():
+		effects[effect]["time"] -= delta
+		if effects[effect]["time"] <= 0:
+			effects.erase(effect)
+
+## Hit flash first, then the most important effect's tint.
+func _update_tint() -> void:
+	if not flash_timer.is_stopped() or is_stunned():
+		modulate = FLASH_COLOR
+	elif has_effect(Effect.BURN):
+		modulate = BURN_COLOR
+	elif has_effect(Effect.SLOW):
+		modulate = SLOW_COLOR
+	else:
+		modulate = Color.WHITE
+
+## ---------------------------------
+## ---------- HELPERS ----------
+## ---------------------------------
+
 ## Shared by abilities that target towers (e.g. the ice slime).
 func get_closest(from: Vector2, nodes: Array[Node2D]) -> Node2D:
 	var closest: Node2D = null
@@ -119,14 +199,6 @@ func get_closest(from: Vector2, nodes: Array[Node2D]) -> Node2D:
 			min_distance = distance
 			closest = node
 	return closest
-
-func _on_flash_timer_timeout() -> void:
-	if not is_zapped:
-		modulate = Color.WHITE
-
-func _on_zap_timer_timeout() -> void:
-	is_zapped = false
-	modulate = Color.WHITE
 
 func _on_area_entered(area: Area2D) -> void:
 	if area is Castle and not is_dead:

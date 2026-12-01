@@ -318,7 +318,7 @@ layout_mode = 2
 offset_left = 16.0
 offset_top = 432.0
 offset_right = 416.0
-offset_bottom = 928.0
+offset_bottom = 996.0
 
 [node name="Content" type="Control" parent="RightSide/TowerInfoPanel"]
 layout_direction = 2
@@ -387,13 +387,34 @@ offset_bottom = 384.0
 text = "Next: Damage +1"
 autowrap_mode = 2
 
-[node name="UpgradeButton" type="Button" parent="RightSide/TowerInfoPanel/Content"]
+[node name="TargetLabel" type="Label" parent="RightSide/TowerInfoPanel/Content"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 24.0
 offset_top = 392.0
+offset_right = 150.0
+offset_bottom = 448.0
+theme_override_colors/font_color = Color(0.663, 0.651, 0.729, 1)
+text = "Target"
+vertical_alignment = 1
+
+[node name="TargetButton" type="Button" parent="RightSide/TowerInfoPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 150.0
+offset_top = 392.0
+offset_right = 376.0
+offset_bottom = 448.0
+focus_mode = 0
+text = "Strongest"
+
+[node name="UpgradeButton" type="Button" parent="RightSide/TowerInfoPanel/Content"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 24.0
+offset_top = 460.0
 offset_right = 190.0
-offset_bottom = 480.0
+offset_bottom = 548.0
 focus_mode = 0
 text = "Upgrade
 0g"
@@ -402,9 +423,9 @@ text = "Upgrade
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 210.0
-offset_top = 392.0
+offset_top = 460.0
 offset_right = 376.0
-offset_bottom = 480.0
+offset_bottom = 548.0
 focus_mode = 0
 text = "Sell
 0g"

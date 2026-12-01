@@ -9,7 +9,7 @@ var atk_cooldown_progress: float = ATTACK_COOLDOWN # Ready to fire on spawn.
 
 func _process(delta: float) -> void:
 	super(delta)
-	if is_dead or is_zapped:
+	if is_dead or is_stunned():
 		return
 
 	atk_cooldown_progress += delta

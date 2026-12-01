@@ -49,10 +49,15 @@ All numbers below are starting points to tune in play, not final values.
 1. **×10 HP and damage. Done (v0.2.6).** Every enemy's `hp`, every tower's `damage` and the
    healer's heal amount are ×10, bosses included. Balance is identical. Castle HP and the
    castle damage slimes deal (`tower_damage`) stay on the old scale.
-2. **Status effect system.** One component on `SlimeBase` that handles timed effects: stun (what
-   zap does today), slow, burn, shield, armor. Most of the paths below depend on it.
-3. **Targeting modes.** First, last, strongest or closest. Per tower, free, picked in the tower
-   panel.
+2. **Status effect system. Done (v0.2.7).** `SlimeBase.apply_effect()` handles timed stun
+   (what zap uses), slow and burn; re-applying keeps the strongest. Burn ticks every 0.5s, skips
+   armor and shields, and blocks healing. Tower hits go through `take_damage(damage,
+   armor_pierce)`, where `EnemyDef.shield_hits` absorbs whole hits and `EnemyDef.armor` takes
+   damage off (down to 1). Slowed slimes are tinted blue, burning ones orange. Nothing uses
+   slow, burn, armor or shields yet.
+3. **Targeting modes. Done (v0.2.7).** First, last, strongest (most health left) or closest,
+   per tower, in a Target row in the tower panel (click it, or T / Shift+T). New towers start on
+   Closest, as before (`Tower.DEFAULT_TARGET_MODE`). The oven has no Target row.
 4. **Data as Resources. Done (v0.2.5).** Towers, enemies and levels (with their waves) are
    typed Resources in `data/` (`TowerDef`, `TowerLevel`, `EnemyDef`, `LevelDef`, `WaveDef`,
    `SpawnPhase`), edited in the inspector and checked by `GameC` at startup. Permanent upgrades
@@ -198,7 +203,7 @@ Redo both levels after the new towers and enemies are in.
 ## Order of work
 
 1. ~~Commit spruce-up and branch off to `rework`.~~ Done.
-2. Foundation: ~~data Resources~~ (done), ~~×10 numbers~~ (done), status effects, targeting modes.
+2. ~~Foundation: data Resources, ×10 numbers, status effects, targeting modes.~~ Done (v0.2.7).
 3. Paths for Archer, Fireball, Zap and Beam.
 4. Castle arrow.
 5. Economy, RP and research tree together, since they depend on each other. Tune them once the

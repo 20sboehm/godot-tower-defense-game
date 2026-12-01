@@ -14,5 +14,9 @@ extends Resource
 @export var speed: float
 ## Castle HP lost when this enemy reaches the castle.
 @export var tower_damage: int
+## Taken off every tower hit, down to 1 damage. Burning ignores it.
+@export var armor: int = 0
+## Tower hits absorbed completely before damage gets through. Burning ignores it.
+@export var shield_hits: int = 0
 @export var gold_award: int
 @export var rp_award: int

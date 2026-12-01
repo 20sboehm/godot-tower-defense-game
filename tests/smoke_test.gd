@@ -27,6 +27,8 @@ func _run() -> void:
 		GameState.unlocked_towers.append(GameC.TowerType.find_key(t_type))
 
 	await test_menus()
+	await test_status_effects()
+	await test_targeting()
 	for level in range(1, GameC.level_count() + 1):
 		await test_level_win(level)
 	await test_level_loss()
@@ -110,6 +112,116 @@ func start_level(level: int) -> Node:
 	LevelState.start_level(level)
 	await wait_frames(3)
 	return get_tree().current_scene
+
+## Spawns one slime through the level's spawner and puts it `progress` pixels along the path.
+func spawn_slime(manager: Node, e_type: GameC.EnemyType, progress: float) -> SlimeBase:
+	var path: Path2D = manager.find_child("EnemyPath", true, false)
+	manager.find_child("Spawner", true, false).spawn_enemy(e_type)
+	var slime: SlimeBase = path.get_child(path.get_child_count() - 1)
+	slime.progress = progress
+	return slime
+
+## Stun, slow and burn on a real slime, plus armor and shields. Frames are 1/60 s (--fixed-fps 60).
+func test_status_effects() -> void:
+	print("Status effects")
+	var manager: Node = await start_level(1)
+	var slime: SlimeBase = spawn_slime(manager, GameC.EnemyType.TANK_SLIME, 50)
+	await wait_frames(2)
+
+	slime.apply_effect(SlimeBase.Effect.STUN, 0.5)
+	var start: float = slime.progress
+	await wait_frames(20)
+	check(is_equal_approx(slime.progress, start), "stunned slimes don't move")
+	await wait_frames(20)
+	check(not slime.is_stunned() and slime.progress > start, "stun wears off")
+
+	slime.apply_effect(SlimeBase.Effect.SLOW, 2.0, 0.5)
+	slime.apply_effect(SlimeBase.Effect.SLOW, 2.0, 0.2)
+	check(slime.effect_strength(SlimeBase.Effect.SLOW) == 0.5, "a weaker slow doesn't replace a stronger one")
+	start = slime.progress
+	await wait_frames(60)
+	var moved: float = slime.progress - start
+	var per_frame: float = slime.speed * 0.5 / 60
+	check(absf(moved - 60 * per_frame) <= 2 * per_frame, "slowed slimes move at half speed (%.1f px)" % moved)
+
+	slime.take_damage(50)
+	var hp: int = slime.health
+	slime.apply_effect(SlimeBase.Effect.BURN, 1.2, 40) # ticks at 0.5s and 1.0s, 20 damage each
+	slime.heal(10)
+	check(slime.health == hp, "burning slimes can't be healed")
+	await wait_frames(90)
+	check(slime.health == hp - 40, "burn dealt %d damage (expected 40)" % (hp - slime.health))
+	slime.heal(10)
+	check(slime.health == hp - 30, "healing works again once the burn ends")
+
+	hp = slime.health
+	slime.armor = 15
+	slime.take_damage(30)
+	slime.take_damage(10)
+	slime.take_damage(30, 10)
+	check(slime.health == hp - 15 - 1 - 25, "armor reduces hits, down to 1, and armor pierce gets through")
+	slime.armor = 0
+	slime.shield_hits = 1
+	hp = slime.health
+	slime.take_damage(30)
+	check(slime.health == hp and slime.shield_hits == 0, "a shield absorbs a whole hit")
+	slime.take_damage(30)
+	check(slime.health == hp - 30, "hits get through once the shield is gone")
+
+	slime.take_damage(slime.health)
+	check(slime.is_dead and slime.effects.is_empty(), "dead slimes drop their effects")
+
+## Each target mode picks the right slime, and the tower panel's Target row works.
+func test_targeting() -> void:
+	print("Targeting")
+	var manager: Node = await start_level(1)
+	# Four still slimes; each mode should pick a different one.
+	var healths: Array[int] = [50, 200, 60, 70]
+	var slimes: Array[SlimeBase] = []
+	for i in healths.size():
+		var slime: SlimeBase = spawn_slime(manager, GameC.EnemyType.TANK_SLIME, 100 + 100 * i)
+		slimes.append(slime)
+	await wait_frames(2)
+	for i in slimes.size():
+		slimes[i].speed = 0
+		slimes[i].health = healths[i]
+
+	var tower: Tower = Tower.create(GameC.TowerType.ARCHER, Vector2.ZERO)
+	manager.add_child(tower)
+	tower.global_position = slimes[2].get_hit_position() + Vector2(0, 20) # closest to slime 2
+	await wait_frames(1)
+
+	var expected: Dictionary = {
+		Tower.TargetMode.FIRST: 3, Tower.TargetMode.LAST: 0,
+		Tower.TargetMode.STRONGEST: 1, Tower.TargetMode.CLOSEST: 2,
+	}
+	check(tower.target_mode == Tower.DEFAULT_TARGET_MODE, "new towers use the default target mode")
+	for mode: Tower.TargetMode in expected:
+		tower.target_mode = mode
+		check(tower.pick_target(slimes) == slimes[expected[mode]], "target mode %s" % Tower.TARGET_MODE_NAMES[mode])
+	tower.target_mode = Tower.TargetMode.CLOSEST
+	tower.cycle_target_mode(1)
+	check(tower.target_mode == Tower.TargetMode.FIRST, "cycling wraps forward")
+	tower.cycle_target_mode(-1)
+	check(tower.target_mode == Tower.TargetMode.CLOSEST, "cycling wraps backward")
+
+	var hud: Node = manager.find_child("HUD", true, false)
+	LevelState.tower_selection = tower
+	await wait_frames(2)
+	hud.cycle_target_mode(1)
+	await wait_frames(1)
+	check(hud.target_button.visible and hud.target_button.text == "First", "tower panel shows and changes the target")
+
+	var oven: Tower = Tower.create(GameC.TowerType.OVEN, Vector2.ZERO)
+	manager.add_child(oven)
+	LevelState.tower_selection = oven
+	await wait_frames(2)
+	check(not hud.target_button.visible and hud.sell_button.offset_top < hud.panel_layout[hud.sell_button].x,
+		"ovens hide the Target row and close the gap")
+	LevelState.tower_selection = tower
+	await wait_frames(2)
+	check(hud.target_button.visible and hud.sell_button.offset_top == hud.panel_layout[hud.sell_button].x,
+		"the Target row comes back for attacking towers")
 
 ## Fills the map with every tower type, upgrades them, sells one, then plays every wave.
 func test_level_win(level: int) -> void:

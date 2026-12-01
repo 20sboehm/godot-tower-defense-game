@@ -1,6 +1,6 @@
 class_name BeamTower
 extends Tower
-## Holds a beam on the closest slime and damages it every cooldown tick.
+## Holds a beam on its target (by target mode) and damages it every cooldown tick.
 
 ## Per level: beam width and the beam's start height (the sprite gets taller each level).
 const LEVEL_VISUALS: Dictionary = {
