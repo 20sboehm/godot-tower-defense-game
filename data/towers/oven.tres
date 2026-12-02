@@ -43,5 +43,4 @@ scene = ExtResource("2_mjbe5")
 sprite = ExtResource("4_4mclp")
 hotkey = 79
 cost = 300
-unlock_rp_cost = 600
 levels = Array[ExtResource("1_8anh3")]([SubResource("Resource_slsqr"), SubResource("Resource_eg814"), SubResource("Resource_ar2sr")])

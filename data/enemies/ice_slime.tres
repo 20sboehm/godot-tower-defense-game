@@ -12,4 +12,3 @@ hp = 80
 speed = 40.0
 tower_damage = 5
 gold_award = 25
-rp_award = 20

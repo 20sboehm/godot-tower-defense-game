@@ -78,7 +78,7 @@ Save conversion moved to the economy step: it's only needed once RP changes scal
 
 ## 3. Tower paths
 
-**Done (v0.2.8), except art.** Levels 1–2 are shared. At level 3 you choose path A or B, and
+**Done (v0.2.8; sprites v0.2.16).** Levels 1–2 are shared. At level 3 you choose path A or B, and
 each path has two levels (3 and 4). Choosing one locks the other until you sell the tower. Both
 paths cost the same at each level. The numbers live in `data/towers/*.tres` (`TowerDef.paths`)
 and are first guesses to tune in play.
@@ -87,9 +87,11 @@ In the tower panel at level 2, the two path buttons pick a path (hovering one de
 previews its stats; worse stats show in orange), then Upgrade buys it. Sniper and Focus switch
 the tower to the Strongest target mode when picked.
 
-**Still to do:** path sprites. Every path reuses the old level 3/4 frames for now, so Sniper and
-Volley (etc.) look the same. Each `TowerLevel` has a `sprite_frame` to point at new frames once
-`tools/art/tower_sheet.py` draws them.
+**Path sprites: done (v0.2.16).** `tools/art/tower_sheet.py` draws six frames per path tower
+(levels 1-2, path A 3-4, path B 3-4). Sniper is a slender slate-roofed tower, Volley the red-roofed
+one; Inferno an obsidian pillar with lava, Meteor a molten rock in claws; Storm a coil with
+antennas, Overcharge a heavy caged coil; Focus one big crystal with gold lens rings, Prism three
+crystals.
 
 | Tower | Path A | Path B |
 |---|---|---|
@@ -106,11 +108,11 @@ Inferno makes healers a counterplay question instead of a damage race.
 | Tower (cost) | Shared levels | Path A, levels 3 / 4 | Path B, levels 3 / 4 |
 |---|---|---|---|
 | Archer (200) | 2 Better bows (100g): dmg 12, range 100, 0.83/s | **Sniper** (200g / 300g): fast arrows that steer onto the target and pass through other slimes (nothing blocks them, they can't miss), with a pixel trail, dmg 30 → 40, range 160 → 180, 0.5/s, armor pierce 5 → 10; level 4 adds a power shot (×3 damage every 3rd shot) | **Volley** (200g / 300g): 3 arrows, dmg 8 → 10, 1/s → 1.43/s, pierce 1 → 2 |
-| Fireball (500) | 2 Hotter flames (400g): dmg 20, range 65, 0.45/s | **Inferno** (500g / 700g): burn 20 → 40/s for 2s, fire patch 3 → 4s, 0.5 → 0.59/s | **Meteor** (500g / 700g): dmg 40 → 70, blast 55 → 70 (was 35), knockback 20 → 35 px, 0.33/s |
+| Fireball (500) | 2 Hotter flames (400g): dmg 20, range 65, 0.45/s | **Inferno** (500g / 700g): burn 20 → 40/s for 2s, fire patch 3 → 4s, 0.5 → 0.59/s | **Meteor** (500g / 700g): dmg 40 → 70, blast 55 → 70 (was 35), slows slimes 50% for 1 → 1.5s (was knockback until v0.2.18), 0.33/s |
 | Zap (350) | 2 Capacitors (250g): chain 4, 0.33/s | **Storm** (450g / 600g): chain 7 → 10, chain reach 160 → 200 (was 120), dmg 15 | **Overcharge** (450g / 600g): stun 1.0 → 1.5s, stunned slimes take +50% → +100% damage, dmg 20 → 25 |
 | Beam (1100) | 2 Focusing lens (650g): range 80, 5/s | **Focus** (1000g / 1400g): dmg 15 → 20, +10 → +20 per second held, up to +20 → +40 | **Prism** (1000g / 1400g): 2 → 3 beams on different slimes, dmg 10 → 15 |
 
-Bosses can't be knocked back (`EnemyDef.knockback_immune`).
+Fire patches and burning slimes are drawn as crisp pixel flames (`PixelFire`, v0.2.18).
 
 ## 4. Castle arrow
 
@@ -119,9 +121,15 @@ Bosses can't be knocked back (`EnemyDef.knockback_immune`).
   starting gold be lower.
 - Its upgrades are another place for variety, e.g. a second arrow, burning arrows (cancel
   healing), longer range, slowing arrows, a big shot every few seconds.
-- Open question: are castle upgrades bought with gold during a level, with RP in the research
-  tree, or both? A sensible split is a few gold upgrades in the level and research options that
-  change how it shoots.
+- **Decided: research (RP) upgrades only, for now.** No in-level castle upgrades.
+
+**Done (v0.2.17).** The castle (`entities/game/castle.gd`) shoots arrows at the slimes furthest
+along the path, one per arrow. It starts at 10 damage, 0.6 shots/s, range 90, 1 arrow. Four RP
+upgrades in the upgrade menu raise that: Castle Arrow Damage (up to 40), Castle Fire Rate (up to
+1.3/s), Castle Range (up to 150) and Castle Arrows (up to 3 at once). The upgrade menu is now
+four columns wide to fit them. When the research tree replaces the upgrade menu, these become
+castle nodes there, alongside the rule-changing ones (burning or slowing arrows, a big shot every
+few seconds).
 
 ## 5. New tower: Tar Pot
 
@@ -167,38 +175,62 @@ Target: about **2,700 gold** for a level 1 clear (start + kills + wave clears) i
   | Ice | 25 | 12 |
 
 - **Wave clear award:** 25 + 5 × the wave number, instead of a flat 100.
-- **Remove the gold research upgrades** (start gold, wave clear award, kill award multiplier).
-  They cause the snowball. A couple of one-time "+100 start gold" options can replace them.
-- **Maybe:** refund 100% for a tower sold in the wave it was built, and less afterwards, so
-  placement is a decision.
+- ~~Remove the gold research upgrades~~ Done (v0.2.18); Head start (+100 gold, x2) replaces them.
+- **Selling refunds 50%** (v0.2.18); the Salvage research raises it to 80%. (A same-wave full
+  refund was dropped: it let you place a tower near the spawn early and move it later for free.)
+
+**Still to do:** the kill gold and wave clear numbers above. Today a wave clear pays a flat 100
+(`GameC.WAVE_CLEAR_GOLD`).
+
+### Wave timing (v0.2.18)
+
+- The next wave can be started as soon as the current one has finished spawning, with no bonus.
+- After a clear, the next wave starts by itself after 30s (`GameC.WAVE_BREAK_TIME`); the wave
+  label counts down.
 
 ## 8. RP and research
+
+**Done (v0.2.18).**
 
 ### Earning RP
 
 RP comes from progress, not kills, so replaying a level never turns into a grind.
 
-- **1 RP the first time you clear each wave** of a level. Losing still counts as progress.
-- **Stars per level:** clear it (1), clear it with the castle at 50% HP or more (2), clear it
-  without taking damage (3). Each star pays 3 RP, once.
-- That makes level 1 worth about 21 RP in total instead of 2,195. The small numbers are on
-  purpose: every point is a decision.
+- **2 RP the first time you clear each wave** of a level (`GameC.RP_PER_NEW_WAVE`). Losing or
+  quitting still keeps the waves cleared so far.
+- **Stars per level:** clear it, keep the castle at 50% HP or more, take no castle damage. Each
+  star pays 5 RP the first time (`GameC.RP_PER_STAR`). Stars show on the win panel and the
+  level select.
+- All stars on both levels is about 75 RP; the whole tree costs about 140, so choices matter.
+- Old saves (versions 1-2) lose their upgrades, unlocks and RP; each cleared level counts as
+  fully cleared instead and pays its wave RP.
 - **Later:** a hard mode per level with its own stars.
 
-### Research tree
+### Research screen
 
-About 25 options costing 1–5 RP each, with a **free respec** so trying out builds is safe.
+`ui/menu_research.gd` builds the screen from `data/research/*.tres`: one `ResearchColumn` per
+column (Archer, Fireball, Zap, Beam, Oven, Castle, General) holding `ResearchNode`s, which place
+themselves by row and lane. Lines show requirements. **Reset** refunds everything (free respec).
+It replaces the old Upgrades and Towers menus; tower unlocks are now research.
 
-- **Unlocks:** Fireball, Zap, Beam, Oven, Tar Pot.
-- **Path upgrades** that deepen a path rather than open it (paths are free), e.g. "Inferno
-  burns 2s longer", "Sniper ignores 5 more armor", "Archers start at level 2".
-- **Castle upgrades** (see [Castle arrow](#4-castle-arrow)).
-- **Rule changers:**
-  - Interest: earn 5% of unspent gold at each wave clear, capped.
-  - Second Wind: the castle survives one fatal hit per level.
-  - Early Call: bonus gold for starting the next wave early.
-  - Scout: see the next 2 waves in advance.
-- **A few modest flat ones**, e.g. +5 castle HP or +100 starting gold.
+The starter tree (41 upgrades):
+
+| Column | Upgrades |
+|---|---|
+| Archer (starts unlocked) | Archer range +10% (x3); Sniper: Headhunter (power shot every 2nd), ★ Deadeye (power shots x4); Volley: Fuller quiver (+1 arrow), ★ Barbed arrows (+1 pierce) |
+| Fireball | Unlock; Blast size +10% (x3); Inferno: Long burn (+2s patches), ★ Scorch (burning slimes take +20%); Meteor: Crater (+1s slow), ★ Aftershock (half-damage second blast) |
+| Zap | Unlock; Stun length +0.1s (x3); Storm: Wide arcs (+40 reach), ★ Thunderhead (+3 jumps); Overcharge: Lingering weakness (+1s), ★ Paralysis (+50% weakness) |
+| Beam | Unlock; Beam damage +10% (x3); Focus: Retained heat, ★ Meltdown (+40 max heat); Prism: Fourth facet (+1 beam), ★ Refraction (+20% each beam) |
+| Oven | Unlock; Heat reach +10% (x3); Forge (warmed towers +10% range); Bellows (heat waves 20% more often) |
+| Castle (starts owned) | Arrow damage, Fire rate, Castle health (x4 each); Arrows (x2), Range (x3), Masonry (+1 HP per wave); Burning arrows; ★ Second Wind |
+| General | Scout (next 2 waves); Interest (5% of unspent gold, up to 100); Salvage (80% sell refund); Head start (+100 gold, x2) |
+
+Upgrades that change tower stats are pure data (`tower`, `path`, `stat`, add/mult per level).
+Values per level (castle, head start) are data too. The rest are rules checked in code with
+`GameState.owns_research()`.
+
+**Later:** combo upgrades between neighboring columns (e.g. Conductive for Fireball + Zap);
+Early Call, a bonus for starting waves early.
 
 ## 9. Waves and levels
 
@@ -210,15 +242,32 @@ Redo both levels after the new towers and enemies are in.
   the hard version, like level 2's wave 3 previews the wave 4 swarm.
 - Mix enemy types so that one path per tower isn't always the right answer.
 
+## Balance testing
+
+`tests/balance_bot.tscn` plays levels with scripted strategies (see README). First results
+(v0.2.18, 2 runs each; the bot saves for upgrades and places towers by path coverage):
+
+- **Fresh start (no research), level 1:** only all-Volley wins. Every other strategy, including
+  all-Sniper and level-2-only Archers, dies on waves 5-7. Wave 6 (60 slimes) is the wall: by
+  then a player has had about 1,000 gold in total, and only Volley's piercing fan keeps up.
+- **Fresh start, level 2:** every strategy loses wave 1. Five ice slimes deal 25 castle damage
+  against 20 HP, and 250 gold buys one Archer. Players need castle research first.
+- **Everything researched:** every strategy wins level 1 easily (60 castle HP plus castle
+  arrows). On level 2, Volley, Meteor and the mixed build win; Inferno, Storm, Overcharge,
+  Focus, Prism and level-2-only lose on waves 9-10; Sniper is a coin flip.
+
+Takeaways for the balance pass: Volley needs a nerf (pierce and fan together), Sniper needs to
+cope with swarms or have waves that reward it, the early waves are too tight on gold while later
+gold is too loose, and level 2's opening needs to be survivable without research.
+
 ## Order of work
 
 1. ~~Commit spruce-up and branch off to `rework`.~~ Done.
 2. ~~Foundation: data Resources, ×10 numbers, status effects, targeting modes.~~ Done (v0.2.7).
-3. ~~Paths for Archer, Fireball, Zap and Beam.~~ Done (v0.2.8). Path sprites still to draw.
-4. Castle arrow.
-5. Economy, RP and research tree together, since they depend on each other. Tune them once the
-   paths exist. Includes converting or resetting existing saves, which hold thousands of RP on
-   the old scale.
+3. ~~Paths for Archer, Fireball, Zap and Beam.~~ Done (v0.2.8, sprites v0.2.16).
+4. ~~Castle arrow.~~ Done (v0.2.17), with research-only upgrades.
+5. Economy, RP and research tree. ~~RP from progress, research tree, save conversion, 50% sell
+   refund, wave timer~~ done (v0.2.18). Still to do: the gold numbers (kill gold, wave clear).
 6. Splitter and the armored/bubble pair.
 7. Tar Pot.
 8. Redo the waves for both levels.
@@ -254,9 +303,7 @@ Code: `entities/projectiles/zap.gd`, `entities/projectiles/beam.gd`, and the ran
 
 ## Open questions
 
-- Castle upgrades: gold, RP or both?
 - Tar Pot or Gold Mine as the new tower?
-- Exact refund rule once gold is tight.
 
 ## Implementation notes
 

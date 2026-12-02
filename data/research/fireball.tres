@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="ResearchColumn" format=3]
+
+[ext_resource type="Script" path="res://data/research_node.gd" id="1_nu3sg"]
+[ext_resource type="Script" path="res://data/research_column.gd" id="2_476e8"]
+
+[sub_resource type="Resource" id="Resource_ewuum"]
+script = ExtResource("1_nu3sg")
+id = &"fireball"
+label = "Fireball"
+description = "Unlock the Fireball tower."
+costs = Array[int]([3])
+
+[sub_resource type="Resource" id="Resource_rr7jm"]
+script = ExtResource("1_nu3sg")
+id = &"blast_size"
+label = "Blast size"
+description = "+10% blast size, per level."
+row = 2
+costs = Array[int]([1, 1, 2])
+requires = Array[StringName]([&"fireball"])
+tower = 2
+stat = "blast_radius"
+mult_per_level = 0.1
+
+[sub_resource type="Resource" id="Resource_g41my"]
+script = ExtResource("1_nu3sg")
+id = &"long_burn"
+label = "Long burn"
+description = "Inferno: fire patches last 2s longer."
+row = 3
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"blast_size"])
+tower = 2
+path = 0
+stat = "fire_patch_time"
+add_per_level = 2.0
+
+[sub_resource type="Resource" id="Resource_1xe54"]
+script = ExtResource("1_nu3sg")
+id = &"crater"
+label = "Crater"
+description = "Meteor: the slow lasts 1s longer."
+row = 3
+lane = 1
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"blast_size"])
+tower = 2
+path = 1
+stat = "slow_time"
+add_per_level = 1.0
+
+[sub_resource type="Resource" id="Resource_xg44d"]
+script = ExtResource("1_nu3sg")
+id = &"scorch"
+label = "Scorch"
+description = "Inferno capstone: burning slimes take 20% more damage from every tower."
+row = 4
+lanes = 2
+costs = Array[int]([5])
+requires = Array[StringName]([&"long_burn"])
+capstone = true
+
+[sub_resource type="Resource" id="Resource_xed20"]
+script = ExtResource("1_nu3sg")
+id = &"aftershock"
+label = "Aftershock"
+description = "Meteor capstone: a second, half-damage blast lands a moment later."
+row = 4
+lane = 1
+lanes = 2
+costs = Array[int]([5])
+requires = Array[StringName]([&"crater"])
+capstone = true
+
+[resource]
+script = ExtResource("2_476e8")
+id = &"fireball"
+label = "Fireball"
+color = Color(0.9411765, 0.53333336, 0.24313726, 1)
+order = 1
+lane_names = Array[String](["Inferno", "Meteor"])
+nodes = Array[ExtResource("1_nu3sg")]([SubResource("Resource_ewuum"), SubResource("Resource_rr7jm"), SubResource("Resource_g41my"), SubResource("Resource_1xe54"), SubResource("Resource_xg44d"), SubResource("Resource_xed20")])

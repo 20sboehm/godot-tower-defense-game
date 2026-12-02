@@ -35,7 +35,7 @@ const STAT_DISPLAY: Array = [
 	["blast_radius", "Blast size"],
 	["burn_dps", "Burn"],
 	["fire_patch_time", "Fire patch"],
-	["knockback", "Knockback"],
+	["slow_time", "Slow (50%)"],
 	["zap_count", "Chain"],
 	["chain_range", "Chain reach"],
 	["stun_time", "Stun"],
@@ -192,7 +192,10 @@ func set_paused(paused: bool) -> void:
 
 func _process(_delta: float) -> void:
 	fps_label.text = "%d FPS" % Engine.get_frames_per_second()
-	wave_label.text = "Wave %d/%d" % [LevelState.wave, GameC.level(LevelState.level).wave_count()]
+	if LevelState.break_left >= 0:
+		wave_label.text = "Next wave in %ds" % ceili(LevelState.break_left)
+	else:
+		wave_label.text = "Wave %d/%d" % [maxi(LevelState.waves_started, 1), LevelState.wave_count()]
 	gold_label.text = str(LevelState.gold)
 	earned_rp.text = "%d RP" % LevelState.earned_rp
 	quit_level_button.text = "Quit Level\n(+%d RP)" % LevelState.earned_rp
@@ -200,15 +203,16 @@ func _process(_delta: float) -> void:
 		speed_buttons()[i].set_pressed_no_signal(game_speed == i + 1) # current speed stays pressed in
 	pause_panel.visible = LevelState.paused
 
+	# The next wave can start as soon as the current one has finished spawning.
+	start_wave_button.disabled = not LevelState.can_start_wave()
 	if LevelState.is_level_over():
-		start_wave_button.disabled = true
 		start_wave_button.text = "Level over!"
-	elif LevelState.wave_active:
-		start_wave_button.disabled = true
-		start_wave_button.text = "Wave %d In Progress" % LevelState.wave
+	elif LevelState.spawning:
+		start_wave_button.text = "Wave %d In Progress" % LevelState.waves_started
+	elif LevelState.waves_started >= LevelState.wave_count():
+		start_wave_button.text = "Final wave"
 	else:
-		start_wave_button.disabled = false
-		start_wave_button.text = "Start Wave %d" % LevelState.wave
+		start_wave_button.text = "Start Wave %d" % LevelState.next_wave()
 	start_wave_button.get_node("KeyBadge").visible = not start_wave_button.disabled
 
 	update_tower_buttons()
@@ -216,10 +220,10 @@ func _process(_delta: float) -> void:
 	update_wave_info()
 
 	if LevelState.level_won and not win_panel.visible:
-		win_research_points_earned.text = "You earned %d research points" % LevelState.earned_rp
+		win_research_points_earned.text = "%d of 3 stars, +%d RP" % [LevelState.stars_earned, LevelState.earned_rp]
 		win_panel.visible = true
 	if LevelState.level_lost and not loss_panel.visible:
-		loss_research_points_earned.text = "You earned %d research points" % LevelState.earned_rp
+		loss_research_points_earned.text = "+%d RP for new waves cleared" % LevelState.earned_rp
 		loss_panel.visible = true
 
 func update_tower_buttons() -> void:
@@ -238,23 +242,35 @@ func update_tower_buttons() -> void:
 			button.disabled = true
 			UiIcons.set_key_badge(button, "").visible = false
 
+## The wave panel lists the wave that's spawning, or the next one to start. With the Scout
+## research it also previews the two waves after that.
 func update_wave_info() -> void:
 	if LevelState.is_level_over():
 		wave_info_header.text = "Level over!"
 		wave_enemies.text = ""
 		return
 
-	wave_info_header.text = "Wave %d" % LevelState.wave
-
-	var enemy_counts: Dictionary = {}
-	for phase: SpawnPhase in GameC.level(LevelState.level).wave_phases(LevelState.wave):
-		enemy_counts[phase.enemy_type] = enemy_counts.get(phase.enemy_type, 0) + phase.count
+	var shown: int = LevelState.waves_started if LevelState.spawning else mini(LevelState.next_wave(), LevelState.wave_count())
+	wave_info_header.text = "Wave %d" % shown
 
 	var lines: PackedStringArray = []
+	var enemy_counts: Dictionary = wave_enemy_counts(shown)
 	for enemy: GameC.EnemyType in enemy_counts:
 		var count: int = enemy_counts[enemy]
 		lines.append("%d %s%s" % [count, GameC.enemy(enemy).label, "" if count == 1 else "s"])
+	if GameState.owns_research(&"scout"):
+		for wave in range(shown + 1, mini(shown + 2, LevelState.wave_count()) + 1):
+			var names: PackedStringArray = []
+			for enemy: GameC.EnemyType in wave_enemy_counts(wave):
+				names.append(GameC.enemy(enemy).label.trim_suffix(" Slime"))
+			lines.append("Wave %d: %s" % [wave, ", ".join(names)])
 	wave_enemies.text = "\n".join(lines)
+
+func wave_enemy_counts(wave: int) -> Dictionary:
+	var counts: Dictionary = {}
+	for phase: SpawnPhase in GameC.level(LevelState.level).wave_phases(wave):
+		counts[phase.enemy_type] = counts.get(phase.enemy_type, 0) + phase.count
+	return counts
 
 func update_upgrade_panel() -> void:
 	var tower: Tower = LevelState.tower_selection
@@ -351,7 +367,7 @@ func build_tower_details(tower: Tower) -> void:
 		stats_box.remove_child(row)
 		row.queue_free()
 	stat_rows.clear()
-	var now: Dictionary = data.stats(tower.lvl, tower.path)
+	var now: Dictionary = tower.stats # With research applied
 	for stat: Array in STAT_DISPLAY:
 		if stat[0] in now:
 			stats_box.add_child(stat_row(stat[0], stat[1], now[stat[0]]))
@@ -379,7 +395,7 @@ static func format_stat(key: String, value: float, units: bool = true) -> String
 			var per_second: String = "%.2f" % (1.0 / value)
 			per_second = per_second.rstrip("0").trim_suffix(".")
 			return per_second + ("/s" if units else "")
-		"boost_length", "fire_patch_time", "stun_time":
+		"boost_length", "fire_patch_time", "stun_time", "slow_time":
 			return ("%.1fs" if units else "%.1f") % value
 		"burn_dps", "ramp_per_sec":
 			return ("%d/s" if units else "%d") % int(value)
@@ -447,4 +463,4 @@ func preview_stats() -> Dictionary:
 			return {}
 	elif previewing >= 0:
 		return {} # Path buttons only exist at the branch point.
-	return tower.data().stats(tower.lvl + 1, path)
+	return GameC.research_stats(tower.tower_type, tower.lvl + 1, path)

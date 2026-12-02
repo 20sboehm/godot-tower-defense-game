@@ -49,7 +49,7 @@ stats = {
 "ramp_max": 40,
 "ramp_per_sec": 20
 }
-sprite_frame = 2
+sprite_frame = 3
 
 [sub_resource type="Resource" id="Resource_fa0ee"]
 script = ExtResource("2_wiwwg")
@@ -69,7 +69,7 @@ stats = {
 "beams": 2,
 "damage": 10
 }
-sprite_frame = 2
+sprite_frame = 4
 
 [sub_resource type="Resource" id="Resource_ttp8f"]
 script = ExtResource("1_j6sr7")
@@ -81,7 +81,7 @@ stats = {
 "beams": 3,
 "damage": 15
 }
-sprite_frame = 2
+sprite_frame = 5
 
 [sub_resource type="Resource" id="Resource_0fbuw"]
 script = ExtResource("2_wiwwg")
@@ -98,6 +98,5 @@ scene = ExtResource("2_ma13k")
 sprite = ExtResource("4_xul18")
 hotkey = 66
 cost = 1100
-unlock_rp_cost = 1000
 levels = Array[ExtResource("1_j6sr7")]([SubResource("Resource_xul18"), SubResource("Resource_2jm7x")])
 paths = Array[ExtResource("2_wiwwg")]([SubResource("Resource_fa0ee"), SubResource("Resource_0fbuw")])

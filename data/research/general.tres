@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="ResearchColumn" format=3]
+
+[ext_resource type="Script" path="res://data/research_node.gd" id="1_lllw8"]
+[ext_resource type="Script" path="res://data/research_column.gd" id="2_dujky"]
+
+[sub_resource type="Resource" id="Resource_me4di"]
+script = ExtResource("1_lllw8")
+id = &"scout"
+label = "Scout"
+description = "The wave panel also shows the next 2 waves."
+costs = Array[int]([1])
+
+[sub_resource type="Resource" id="Resource_b2jdf"]
+script = ExtResource("1_lllw8")
+id = &"interest"
+label = "Interest"
+description = "At each wave clear, earn 5% of your unspent gold (up to 100)."
+row = 2
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"scout"])
+
+[sub_resource type="Resource" id="Resource_0gine"]
+script = ExtResource("1_lllw8")
+id = &"salvage"
+label = "Salvage"
+description = "Selling a tower refunds 80% of its cost instead of 50%."
+row = 2
+lane = 1
+lanes = 2
+costs = Array[int]([2])
+requires = Array[StringName]([&"scout"])
+
+[sub_resource type="Resource" id="Resource_s6e6m"]
+script = ExtResource("1_lllw8")
+id = &"head_start"
+label = "Head start"
+description = "+100 starting gold, per level."
+row = 3
+lanes = 2
+costs = Array[int]([1, 1])
+requires = Array[StringName]([&"interest"])
+values = Array[float]([0.0, 100.0, 200.0])
+
+[resource]
+script = ExtResource("2_dujky")
+id = &"general"
+label = "General"
+color = Color(0.3647059, 0.7921569, 0.64705884, 1)
+order = 6
+lane_names = Array[String](["Economy", "Tactics"])
+nodes = Array[ExtResource("1_lllw8")]([SubResource("Resource_me4di"), SubResource("Resource_b2jdf"), SubResource("Resource_0gine"), SubResource("Resource_s6e6m")])

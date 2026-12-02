@@ -4,7 +4,7 @@ Different towers, enemies, upgrades, saving and loading, etc.
 
 # Adding content
 
-Towers, enemies and levels are Resource files in `data/towers/`, `data/enemies/` and `data/levels/`; open one in Godot to edit it in the inspector. Each level's file holds its waves. Permanent upgrades are still in `globals_and_resources/game_const.gd` (the `GameC` autoload), whose header lists what to add for a new tower, enemy, level or upgrade. Menus and the HUD build their buttons from that data, and `GameC` checks every data file at startup.
+Towers, enemies, levels and research upgrades are Resource files in `data/towers/`, `data/enemies/`, `data/levels/` and `data/research/`; open one in Godot to edit it in the inspector. Each level's file holds its waves; each research file is one column of the research screen. The economy's fixed numbers (starting gold, RP per wave and star, sell refund) are constants in `globals_and_resources/game_const.gd` (the `GameC` autoload), whose header lists what to add for a new tower, enemy, level or research upgrade. Menus and the HUD build their buttons from that data, and `GameC` checks every data file at startup.
 
 # Smoke test
 
@@ -15,6 +15,16 @@ Plays both levels automatically with every tower type, plus a loss, the menus, a
 ```
 
 It prints `ALL SMOKE TESTS PASSED` and exits with code 0 when everything works. `tests/screenshots.tscn` saves screenshots of every menu and HUD state, and `tests/art_preview.tscn` captures levels mid-fight for checking art (run both without `--headless`).
+
+# Balance bot
+
+Plays levels with scripted strategies (all-Volley, all-Sniper, each tower path, a mixed build...) using real gold, much faster than real time, and prints a report: result, waves cleared, castle HP, towers built and castle damage per wave. A full run of every strategy on both levels takes about 30 seconds. It shows how strategies compare and where each one breaks; it can't judge feel, and it places and spends more simply than a person.
+
+```
+<path to Godot>_console.exe --headless --path . --fixed-fps 60 res://tests/balance_bot.tscn -- --runs=2 --research=none --out=report.md
+```
+
+Options: `--levels=1,2`, `--strategies=volley,sniper` (or `all`), `--runs=N`, `--speed=N`, `--research=none|all`, `--out=<file>`. Strategies are listed at the top of `tests/balance_bot.gd`.
 
 # Tools
 

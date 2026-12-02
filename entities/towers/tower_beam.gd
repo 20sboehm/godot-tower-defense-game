@@ -36,7 +36,8 @@ func _process(delta: float) -> void:
 	var main: SlimeBase = targets[0] if not targets.is_empty() else null
 	if main != focus_target:
 		focus_target = main
-		focus_time = 0
+		var keeps_heat: bool = path == 0 and main != null and GameState.owns_research(&"retained_heat")
+		focus_time = focus_time * 0.5 if keeps_heat else 0.0
 	elif main != null:
 		focus_time += delta
 	var bonus: int = ramp_bonus()
@@ -74,6 +75,7 @@ func set_tower_level(new_lvl: int, new_path: int = path) -> void:
 		beam.set_beam_width(visuals["width"])
 	targeter.position.y = visuals["y"]
 	glow.position.y = visuals["y"]
-	glow_left.visible = lvl >= 3
-	glow_right.visible = lvl >= 3
+	# Side glows sit on Prism's side crystals.
+	glow_left.visible = lvl >= 3 and path == 1
+	glow_right.visible = lvl >= 3 and path == 1
 	glow.energy = glow_energy()

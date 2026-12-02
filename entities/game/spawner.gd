@@ -23,7 +23,7 @@ func _on_spawn_timer_timeout() -> void:
 		spawn_timer.stop()
 		return
 
-	var wave_data: Array[SpawnPhase] = GameC.level(LevelState.level).wave_phases(LevelState.wave)
+	var wave_data: Array[SpawnPhase] = GameC.level(LevelState.level).wave_phases(LevelState.waves_started)
 	var phase_data: SpawnPhase = wave_data[phase]
 
 	if remaining_enemies == 0: # Starting a new phase

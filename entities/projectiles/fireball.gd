@@ -11,7 +11,8 @@ var damage: int
 var blast_radius: float = FireballExplosion.BASE_RADIUS
 var burn_dps: float = 0
 var fire_patch_time: float = 0
-var knockback: float = 0
+var slow_time: float = 0
+var aftershock: bool = false
 var exploded: bool = false # Only ever spawn one explosion.
 
 @onready var lifetime_timer: Timer = $LifetimeTimer
@@ -49,6 +50,7 @@ func explode() -> void:
 	explosion.blast_radius = blast_radius
 	explosion.burn_dps = burn_dps
 	explosion.fire_patch_time = fire_patch_time
-	explosion.knockback = knockback
+	explosion.slow_time = slow_time
+	explosion.aftershock = aftershock
 	get_parent().add_child(explosion)
 	queue_free()

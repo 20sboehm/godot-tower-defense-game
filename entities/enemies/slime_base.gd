@@ -6,7 +6,7 @@ extends PathFollow2D
 ## Status effects (stun, slow, burn) are timed. Re-applying an effect keeps the strongest: a
 ## weaker one is ignored, an equal one refreshes the duration, a stronger one replaces it.
 ## Tower hits go through take_damage(), where shields and armor apply. Burn damage skips both,
-## and a burning slime can't be healed.
+## and a burning slime can't be healed. Burning slimes show small pixel flames (PixelFire).
 
 enum Effect {
 	STUN, ## Stops moving and pauses abilities. Strength unused.
@@ -16,7 +16,6 @@ enum Effect {
 }
 
 const FLASH_COLOR: Color = Color(2, 2, 2) # Hit flash; stunned slimes stay this bright
-const BURN_COLOR: Color = Color(1.6, 0.85, 0.55)
 const SLOW_COLOR: Color = Color(0.7, 0.9, 1.6)
 const BURN_TICK: float = 0.5
 
@@ -29,11 +28,11 @@ var speed: float
 var tower_damage: int
 var armor: int ## Taken off every tower hit (down to 1 damage).
 var shield_hits: int ## Tower hits absorbed completely before damage gets through.
-var knockback_immune: bool
 
 ## Active effects: Effect -> {"time": seconds left, "strength": float}.
 var effects: Dictionary = {}
 var burn_tick_progress: float = 0
+var burn_flames: PixelFire
 
 @onready var hitbox: Area2D = $Hitbox
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
@@ -59,7 +58,6 @@ func _ready() -> void:
 	tower_damage = data.tower_damage
 	armor = data.armor
 	shield_hits = data.shield_hits
-	knockback_immune = data.knockback_immune
 
 	if health_bar:
 		BarStyle.apply_health(health_bar)
@@ -72,10 +70,12 @@ func _ready() -> void:
 
 	hitbox.area_entered.connect(_on_area_entered)
 	heal_time.timeout.connect(_on_heal_time_timeout)
+	_add_burn_flames()
 
 func _process(delta: float) -> void:
 	if not is_dead:
 		_tick_effects(delta)
+	burn_flames.emitting = has_effect(Effect.BURN)
 	if not is_dead and not is_stunned():
 		progress += current_speed() * delta
 		if progress_ratio >= 1.0:
@@ -97,8 +97,8 @@ func current_speed() -> float:
 ## ---------- DAMAGE ----------
 ## ---------------------------------
 
-## A hit from a tower. A shield absorbs the whole hit. Otherwise WEAKENED adds its bonus, then
-## armor (minus the hit's armor_pierce) is taken off, down to 1 damage.
+## A hit from a tower. A shield absorbs the whole hit. Otherwise WEAKENED (and Scorch, on burning
+## slimes) add their bonus, then armor (minus the hit's armor_pierce) is taken off, down to 1.
 func take_damage(damage: int, armor_pierce: int = 0) -> void:
 	if is_dead:
 		return
@@ -106,14 +106,11 @@ func take_damage(damage: int, armor_pierce: int = 0) -> void:
 	if shield_hits > 0:
 		shield_hits -= 1
 		return
-	var boosted: int = roundi(damage * (1.0 + effect_strength(Effect.WEAKENED)))
+	var bonus: float = effect_strength(Effect.WEAKENED)
+	if has_effect(Effect.BURN) and GameState.owns_research(&"scorch"):
+		bonus += GameC.SCORCH_BONUS
+	var boosted: int = roundi(damage * (1.0 + bonus))
 	lose_health(maxi(boosted - maxi(armor - armor_pierce, 0), 1))
-
-## Pushes the slime `distance` pixels back along the path (not past the start).
-func knock_back(distance: float) -> void:
-	if is_dead or knockback_immune:
-		return
-	progress = maxf(progress - distance, 0.0)
 
 ## Takes health off directly, skipping shields and armor (e.g. burning).
 func lose_health(amount: int) -> void:
@@ -188,16 +185,28 @@ func _tick_effects(delta: float) -> void:
 		if effects[effect]["time"] <= 0:
 			effects.erase(effect)
 
-## Hit flash first, then the most important effect's tint.
+## Hit flash first, then the slow tint. Burning shows as flames instead (see _add_burn_flames).
 func _update_tint() -> void:
 	if not flash_timer.is_stopped() or is_stunned():
 		modulate = FLASH_COLOR
-	elif has_effect(Effect.BURN):
-		modulate = BURN_COLOR
 	elif has_effect(Effect.SLOW):
 		modulate = SLOW_COLOR
 	else:
 		modulate = Color.WHITE
+
+## A few pixel flames rising off the slime's body while it burns. Kept sparse so the slime is
+## still easy to see. Sized from the sprite, so big slimes get more flames.
+func _add_burn_flames() -> void:
+	var size: Vector2 = sprite_2d.get_rect().size * sprite_2d.scale # One frame of the sheet
+	var center: Vector2 = sprite_2d.position + sprite_2d.offset * sprite_2d.scale
+	burn_flames = PixelFire.new()
+	burn_flames.box = Rect2(center.x - size.x * 0.3, center.y - size.y * 0.25, size.x * 0.6, size.y * 0.45)
+	burn_flames.rate = 4 + size.x * 0.35
+	burn_flames.lifetime = 0.4
+	burn_flames.rise_speed = 16
+	burn_flames.opacity = 0.9
+	burn_flames.emitting = false
+	add_child(burn_flames)
 
 ## ---------------------------------
 ## ---------- HELPERS ----------

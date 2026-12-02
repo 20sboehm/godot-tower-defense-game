@@ -1,0 +1,90 @@
+[gd_resource type="Resource" script_class="ResearchColumn" format=3]
+
+[ext_resource type="Script" path="res://data/research_node.gd" id="1_plb10"]
+[ext_resource type="Script" path="res://data/research_column.gd" id="2_b3r0d"]
+
+[sub_resource type="Resource" id="Resource_mo1y3"]
+script = ExtResource("1_plb10")
+id = &"archer"
+label = "Archer"
+description = "Your starting tower."
+
+[sub_resource type="Resource" id="Resource_yad74"]
+script = ExtResource("1_plb10")
+id = &"archer_range"
+label = "Archer range"
+description = "+10% range for every Archer, per level."
+row = 2
+costs = Array[int]([1, 1, 2])
+requires = Array[StringName]([&"archer"])
+tower = 1
+stat = "atk_range"
+mult_per_level = 0.1
+
+[sub_resource type="Resource" id="Resource_xg1pi"]
+script = ExtResource("1_plb10")
+id = &"headhunter"
+label = "Headhunter"
+description = "Sniper: a power shot every 2nd shot instead of every 3rd."
+row = 3
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"archer_range"])
+tower = 1
+path = 0
+stat = "crit_every"
+add_per_level = -1.0
+
+[sub_resource type="Resource" id="Resource_7q847"]
+script = ExtResource("1_plb10")
+id = &"fuller_quiver"
+label = "Fuller quiver"
+description = "Volley: fires 1 more arrow."
+row = 3
+lane = 1
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"archer_range"])
+tower = 1
+path = 1
+stat = "arrows"
+add_per_level = 1.0
+
+[sub_resource type="Resource" id="Resource_do4tr"]
+script = ExtResource("1_plb10")
+id = &"deadeye"
+label = "Deadeye"
+description = "Sniper capstone: power shots deal 4x damage instead of 3x."
+row = 4
+lanes = 2
+costs = Array[int]([5])
+requires = Array[StringName]([&"headhunter"])
+capstone = true
+tower = 1
+path = 0
+stat = "crit_mult"
+add_per_level = 1.0
+
+[sub_resource type="Resource" id="Resource_kuxt5"]
+script = ExtResource("1_plb10")
+id = &"barbed_arrows"
+label = "Barbed arrows"
+description = "Volley capstone: arrows pierce 1 more slime."
+row = 4
+lane = 1
+lanes = 2
+costs = Array[int]([5])
+requires = Array[StringName]([&"fuller_quiver"])
+capstone = true
+tower = 1
+path = 1
+stat = "pierce"
+add_per_level = 1.0
+
+[resource]
+script = ExtResource("2_b3r0d")
+id = &"archer"
+label = "Archer"
+color = Color(0.56078434, 0.83137256, 0.41568628, 1)
+lane_names = Array[String](["Sniper", "Volley"])
+nodes = Array[ExtResource("1_plb10")]([SubResource("Resource_mo1y3"), SubResource("Resource_yad74"), SubResource("Resource_xg1pi"), SubResource("Resource_7q847"), SubResource("Resource_do4tr"), SubResource("Resource_kuxt5")])

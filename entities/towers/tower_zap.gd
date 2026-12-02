@@ -3,6 +3,7 @@ extends Tower
 ## Zaps its target (by target mode), then chains to the closest slimes one after another.
 
 const CHAIN_RANGE: float = 120 # Unless the level has a chain_range stat (Storm)
+const LINGER_TIME: float = 1.0 # Lingering weakness research: weakness lasts this much longer
 
 @onready var chain_timer: Timer = $Targeter/ChainTimer
 @onready var glow: PointLight2D = $Glow
@@ -37,11 +38,12 @@ func _zap_chain(first: SlimeBase) -> void:
 	var damage: int = stat("damage")
 	var stun_time: float = stat("stun_time")
 	var weaken: float = stat("stun_bonus", 0.0)
+	var weaken_time: float = stun_time + (LINGER_TIME if path == 1 and GameState.owns_research(&"lingering_weakness") else 0.0)
 	var chain_range: float = stat("chain_range", CHAIN_RANGE)
 	
 	while true:
 		var to: Vector2 = target.get_hit_position()
-		var zap: Zap = Zap.create(target, damage, stun_time, weaken, from.distance_to(to), from.angle_to_point(to))
+		var zap: Zap = Zap.create(target, damage, stun_time, weaken, weaken_time, from.distance_to(to), from.angle_to_point(to))
 		targeter.add_child(zap)
 		zap.global_position = (from + to) / 2
 		

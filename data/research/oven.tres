@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="ResearchColumn" format=3]
+
+[ext_resource type="Script" path="res://data/research_node.gd" id="1_3ht0s"]
+[ext_resource type="Script" path="res://data/research_column.gd" id="2_j5cts"]
+
+[sub_resource type="Resource" id="Resource_n2741"]
+script = ExtResource("1_3ht0s")
+id = &"oven"
+label = "Oven"
+description = "Unlock the Oven."
+costs = Array[int]([2])
+
+[sub_resource type="Resource" id="Resource_o1pb4"]
+script = ExtResource("1_3ht0s")
+id = &"heat_reach"
+label = "Heat reach"
+description = "+10% heat wave radius, per level."
+row = 2
+costs = Array[int]([1, 1, 2])
+requires = Array[StringName]([&"oven"])
+tower = 5
+stat = "atk_range"
+mult_per_level = 0.1
+
+[sub_resource type="Resource" id="Resource_t08nw"]
+script = ExtResource("1_3ht0s")
+id = &"forge"
+label = "Forge"
+description = "Towers warmed by an Oven get 10% more range."
+row = 3
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"heat_reach"])
+
+[sub_resource type="Resource" id="Resource_s3so3"]
+script = ExtResource("1_3ht0s")
+id = &"bellows"
+label = "Bellows"
+description = "Heat waves come 20% more often."
+row = 3
+lane = 1
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"heat_reach"])
+tower = 5
+stat = "atk_cooldown"
+mult_per_level = -0.1667
+
+[resource]
+script = ExtResource("2_j5cts")
+id = &"oven"
+label = "Oven"
+color = Color(0.8784314, 0.4392157, 0.3529412, 1)
+order = 4
+lane_names = Array[String](["Forge", "Bellows"])
+nodes = Array[ExtResource("1_3ht0s")]([SubResource("Resource_n2741"), SubResource("Resource_o1pb4"), SubResource("Resource_t08nw"), SubResource("Resource_s3so3")])

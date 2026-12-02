@@ -13,7 +13,9 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	GameState.save_enabled = false
 	GameState.highest_level_cleared = 1
-	GameState.unlocked_towers.assign(["FIREBALL", "ZAP"])
+	# A few research upgrades bought, so the research screen shows every state.
+	GameState.research_levels = {"fireball": 1, "zap": 1, "archer_range": 2, "headhunter": 1, "blast_size": 1,
+		"castle_damage": 2, "castle_fire_rate": 1, "scout": 1}
 	GameState.rp = 450
 	get_window().size = Vector2i(1920, 1080)
 	get_tree().current_scene = null
@@ -35,8 +37,7 @@ func _run() -> void:
 	await shot("res://ui/scenes/menu_main.tscn", "menu_main.png")
 	await shot("res://ui/scenes/menu_command_center.tscn", "menu_command_center.png")
 	await shot("res://ui/scenes/menu_level_select.tscn", "menu_level_select.png")
-	await shot("res://ui/scenes/menu_tower_unlocks.tscn", "menu_tower_unlocks.png")
-	await shot("res://ui/scenes/menu_upgrade.tscn", "menu_upgrade.png")
+	await shot("res://ui/scenes/menu_research.tscn", "menu_research.png")
 	await shot("res://ui/scenes/menu_settings.tscn", "menu_settings.png")
 
 	# In a level: a few towers, a wave running, one tower selected.
@@ -56,7 +57,8 @@ func _run() -> void:
 		if built.size() >= 6:
 			break
 	built[1].set_tower_level(2)
-	LevelState.wave = 6
+	LevelState.waves_started = 5 # The next wave started is wave 6
+	LevelState.waves_cleared = 5
 	SignalBus.wave_start.emit()
 	await wait(240)
 	LevelState.tower_selection = built[1]

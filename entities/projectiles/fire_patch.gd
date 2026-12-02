@@ -2,19 +2,23 @@ class_name FirePatch
 extends Area2D
 ## Burning ground left by Inferno fireballs. Sets every slime standing in it on fire, so they
 ## keep burning (and can't be healed) while they walk through.
+##
+## Looks: glowing ember pixels scattered over the burning area, with pixel flames rising from it
+## (PixelFire). Both stay inside the patch's real radius, so you can see exactly what burns.
 
 const TICK: float = 0.25
 const TICK_BURN_TIME: float = 0.6 # Each tick's burn outlasts the next tick, so it never gaps.
 const FADE_TIME: float = 0.6
-const GROUND_COLOR: Color = Color(1.0, 0.45, 0.1, 0.16)
-const FLAME: Texture2D = preload("res://entities/projectiles/dot.png")
+const EMBER_DENSITY: float = 0.035 # Embers per square pixel of ground
+const EMBER_COLORS: Array[Color] = [Color("#6a1c0c"), Color("#b8361a"), Color("#e8622a")]
 
 var radius: float
 var burn_dps: float
 var lifetime: float
 var age: float = 0
 var tick_progress: float = 0
-var flames: CPUParticles2D
+var flames: PixelFire
+var embers: Array[Vector2] = []
 
 static func create(_radius: float, _burn_dps: float, _lifetime: float) -> FirePatch:
 	var patch: FirePatch = FirePatch.new()
@@ -31,29 +35,18 @@ func _ready() -> void:
 	shape.shape = circle
 	add_child(shape)
 
-	flames = CPUParticles2D.new()
-	flames.texture = FLAME
-	flames.amount = maxi(int(radius * 0.6), 8)
-	flames.lifetime = 0.7
-	flames.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
-	flames.emission_sphere_radius = radius * 0.85
-	flames.direction = Vector2.UP
-	flames.spread = 15
-	flames.gravity = Vector2(0, -12)
-	flames.initial_velocity_min = 4
-	flames.initial_velocity_max = 12
-	flames.scale_amount_min = 1.0
-	flames.scale_amount_max = 2.0
-	var ramp: Gradient = Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.9, 0.45, 1))
-	ramp.set_color(1, Color(0.6, 0.1, 0.05, 0))
-	ramp.add_point(0.4, Color(1.0, 0.45, 0.1, 0.9))
-	flames.color_ramp = ramp
-	add_child(flames)
+	var count: int = int(PI * radius * radius * 0.75 * EMBER_DENSITY)
+	for i in count:
+		var angle: float = randf() * TAU
+		var dist: float = sqrt(randf()) * radius * 0.95
+		embers.append(Vector2(cos(angle), sin(angle) * 0.75) * dist)
 
-func _draw() -> void:
-	var fade: float = clampf((lifetime + FADE_TIME - age) / FADE_TIME, 0, 1)
-	draw_circle(Vector2.ZERO, radius, Color(GROUND_COLOR, GROUND_COLOR.a * fade))
+	flames = PixelFire.new()
+	flames.radius = radius * 0.85
+	flames.rate = radius * 1.6
+	flames.lifetime = 0.6
+	flames.rise_speed = 10
+	add_child(flames)
 
 func _process(delta: float) -> void:
 	age += delta
@@ -71,3 +64,12 @@ func _process(delta: float) -> void:
 	for area in get_overlapping_areas():
 		if area.is_in_group("slime") and area.get_parent().is_targetable():
 			area.get_parent().apply_effect(SlimeBase.Effect.BURN, TICK_BURN_TIME, burn_dps)
+
+## Embers flicker between dark and bright red, and fade out at the end.
+func _draw() -> void:
+	var fade: float = clampf((lifetime + FADE_TIME - age) / FADE_TIME, 0, 1)
+	var flicker: int = int(age * 8)
+	for i in embers.size():
+		var color: Color = EMBER_COLORS[(i + flicker * (i % 3 + 1)) % EMBER_COLORS.size()]
+		color.a = 0.85 * fade
+		draw_rect(Rect2(embers[i].floor(), Vector2.ONE), color)

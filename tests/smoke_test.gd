@@ -11,8 +11,8 @@ var failures: PackedStringArray = []
 
 func _ready() -> void:
 	GameState.save_enabled = false
-	print("Loaded save: rp=%d upgrades=%s towers=%s cleared=%d" % [GameState.rp, GameState.upgrade_levels,
-		GameState.unlocked_towers, GameState.highest_level_cleared])
+	print("Loaded save: rp=%d research=%s cleared=%d" % [GameState.rp, GameState.research_levels,
+		GameState.highest_level_cleared])
 	# Keep this node alive across scene changes.
 	get_tree().current_scene = null
 	_run.call_deferred()
@@ -21,16 +21,23 @@ func _run() -> void:
 	test_save_migration()
 	test_corrupt_save_is_rejected()
 
-	# Unlock everything in memory only.
+	test_research()
+
+	# Unlock every level and tower, in memory only. No other research, so the stats tests below
+	# see the towers' own numbers.
 	GameState.highest_level_cleared = GameC.level_count()
+	GameState.research_levels = {}
 	for t_type in GameC.tower_types():
-		GameState.unlocked_towers.append(GameC.TowerType.find_key(t_type))
+		GameState.research_levels[String(GameC.TowerType.find_key(t_type)).to_lower()] = 1
 
 	await test_menus()
+	await test_wave_flow()
 	await test_status_effects()
 	await test_targeting()
 	await test_paths()
 	await test_fast_forward()
+	await test_castle_arrows()
+	await test_research_rules()
 	for level in range(1, GameC.level_count() + 1):
 		await test_level_win(level)
 	await test_level_loss()
@@ -63,28 +70,76 @@ func change_scene(path: String) -> Node:
 func test_save_migration() -> void:
 	print("Save migration")
 	var saved: Dictionary = GameState.to_save_data()
-	GameState.upgrade_levels = {}
-	GameState.unlocked_towers = []
-	GameState.highest_level_cleared = 0
+	var level_1_rp: int = GameC.level(1).wave_count() * GameC.RP_PER_NEW_WAVE
+
+	# Version 1 (one key per upgrade): research resets; cleared waves pay RP instead.
 	GameState.apply_save_data({
 		"window_mode": 0.0, "resolution": 1.0, "rp": 123.0,
 		"start_gold_lvl": 3.0, "castle_health_lvl": 2.0,
-		"level_2_unlocked": true, "zap_tower_unlocked": true, "oven_tower_unlocked": false,
+		"level_2_unlocked": true, "zap_tower_unlocked": true,
 	})
-	check(GameState.rp == 123, "old save: rp")
-	check(GameState.get_upgrade_level(GameC.Upgrade.START_GOLD) == 3, "old save: start gold level")
-	check(GameState.get_upgrade_level(GameC.Upgrade.WAVE_CLEAR_AWARD) == 1, "old save: missing upgrade defaults to 1")
-	check(GameState.is_tower_unlocked(GameC.TowerType.ZAP), "old save: zap unlocked")
-	check(not GameState.is_tower_unlocked(GameC.TowerType.OVEN), "old save: oven still locked")
-	check(GameState.is_tower_unlocked(GameC.TowerType.ARCHER), "archer always unlocked")
-	check(GameState.is_level_unlocked(2) and not GameState.is_level_unlocked(3), "old save: level 2 unlocked")
+	check(GameState.rp == level_1_rp, "v1 save: RP becomes %d for level 1's cleared waves (got %d)" % [level_1_rp, GameState.rp])
+	check(GameState.research_levels.is_empty(), "v1 save: research starts empty")
+	check(not GameState.is_tower_unlocked(GameC.TowerType.ZAP), "v1 save: old tower unlocks are dropped")
+	check(GameState.is_tower_unlocked(GameC.TowerType.ARCHER), "archer is always unlocked")
+	check(GameState.is_level_unlocked(2) and not GameState.is_level_unlocked(3), "v1 save: level 2 unlocked")
+	check(GameState.best_wave(1) == GameC.level(1).wave_count() and GameState.level_stars(1) == 0,
+		"v1 save: level 1 counts as fully cleared, with no stars yet")
 
-	# Round trip through JSON in the new format.
+	# Version 2 (upgrade levels and unlock list).
+	GameState.apply_save_data({"version": 2, "rp": 900, "upgrade_levels": {"START_GOLD": 4},
+		"unlocked_towers": ["FIREBALL"], "highest_level_cleared": 0})
+	check(GameState.rp == 0 and not GameState.is_tower_unlocked(GameC.TowerType.FIREBALL),
+		"v2 save: old RP and unlocks are dropped")
+
+	# Round trip through JSON in the current format.
+	GameState.research_levels = {"fireball": 1, "archer_range": 2}
+	GameState.rp = 7
+	GameState.best_waves = {"1": 5}
+	GameState.stars = {"1": 2}
 	var json: Variant = JSON.parse_string(JSON.stringify(GameState.to_save_data()))
 	GameState.apply_save_data(json)
-	check(GameState.get_upgrade_level(GameC.Upgrade.START_GOLD) == 3, "new save round trip")
+	check(GameState.research_level(&"archer_range") == 2 and GameState.rp == 7 and GameState.best_wave(1) == 5
+		and GameState.level_stars(1) == 2 and GameState.is_tower_unlocked(GameC.TowerType.FIREBALL),
+		"v3 save round trip keeps research, RP, best waves and stars")
 
-	GameState.unlocked_towers = []
+	GameState.apply_save_data(JSON.parse_string(JSON.stringify(saved)))
+
+## Buying, requirements, levels, refunds, and research changing stats and rules.
+func test_research() -> void:
+	print("Research")
+	var saved: Dictionary = GameState.to_save_data()
+	GameState.research_levels = {}
+	GameState.rp = 20
+	check(GameState.research_level(&"archer") == 1 and GameState.research_level(&"castle") == 1,
+		"starting upgrades (Archer, Castle) are owned")
+	check(not GameState.buy_research(&"headhunter"), "can't buy an upgrade before what it needs")
+	check(GameState.buy_research(&"archer_range") and GameState.rp == 19, "buying spends its RP")
+	GameState.buy_research(&"archer_range")
+	GameState.buy_research(&"archer_range")
+	check(GameState.research_level(&"archer_range") == 3 and GameState.rp == 16, "leveled upgrades cost 1, 1, 2")
+	check(not GameState.buy_research(&"archer_range"), "can't go past the max level")
+	check(is_equal_approx(GameC.research_stats(GameC.TowerType.ARCHER, 1, -1)["atk_range"], 80 * 1.3),
+		"Archer range +30% shows up in the Archer's stats")
+	check(not GameState.is_tower_unlocked(GameC.TowerType.FIREBALL), "Fireball starts locked")
+	GameState.buy_research(&"fireball")
+	check(GameState.is_tower_unlocked(GameC.TowerType.FIREBALL), "buying Fireball unlocks the tower")
+	GameState.research_levels["fuller_quiver"] = 1
+	check(GameC.research_stats(GameC.TowerType.ARCHER, 4, 1)["arrows"] == 4
+		and not GameC.research_stats(GameC.TowerType.ARCHER, 4, 0).has("arrows"),
+		"path upgrades only change their own path (Fuller quiver: Volley 4 arrows)")
+	GameState.research_levels.erase("fuller_quiver")
+	var sell: int = GameC.tower_sell_value(GameC.TowerType.ARCHER, 1, -1)
+	GameState.research_levels["salvage"] = 1
+	check(sell == 100 and GameC.tower_sell_value(GameC.TowerType.ARCHER, 1, -1) == 160,
+		"selling refunds 50%, or 80% with Salvage")
+	GameState.research_levels["castle_damage"] = 2
+	check(GameC.research_value(&"castle_damage") == 20 and GameC.research_value(&"castle_range") == 90,
+		"castle stats come from research values")
+	GameState.research_levels.erase("salvage")
+	GameState.research_levels.erase("castle_damage")
+	GameState.reset_research()
+	check(GameState.rp == 20 and GameState.research_levels.is_empty(), "reset refunds every RP spent")
 	GameState.apply_save_data(JSON.parse_string(JSON.stringify(saved)))
 
 func test_corrupt_save_is_rejected() -> void:
@@ -98,13 +153,20 @@ func test_menus() -> void:
 	var level_buttons: Array[Node] = level_select.find_children("Level*Button", "Button", true, false)
 	check(level_buttons.size() == GameC.level_count(), "level select has one button per level")
 
-	var unlocks: Node = await change_scene("res://ui/scenes/menu_tower_unlocks.tscn")
-	var unlock_panels: int = unlocks.find_children("*", "Panel", false, false).size()
-	check(unlock_panels == GameC.tower_types().size() - 1, "tower unlocks has a panel per unlockable tower")
-
-	var upgrades: Node = await change_scene("res://ui/scenes/menu_upgrade.tscn")
-	var upgrade_panels: int = upgrades.find_children("*", "Panel", true, false).size()
-	check(upgrade_panels == GameC.upgrade_data.size(), "upgrade menu has a panel per upgrade")
+	var research: Node = await change_scene("res://ui/scenes/menu_research.tscn")
+	var total: int = 0
+	for column in GameC.research_columns():
+		total += column.nodes.size()
+	var research_buttons: Array[Node] = research.find_children("Research_*", "Button", false, false)
+	check(research_buttons.size() == total, "research screen has a button per upgrade (%d)" % total)
+	var rp_before: int = GameState.rp
+	GameState.rp += 3
+	research.select(&"archer_range")
+	research.buy_selected()
+	check(GameState.research_level(&"archer_range") == 1 and GameState.rp == rp_before + 2,
+		"the research screen buys the selected upgrade")
+	GameState.research_levels.erase("archer_range")
+	GameState.rp = rp_before
 
 	for path: String in ["res://ui/scenes/menu_main.tscn", "res://ui/scenes/menu_command_center.tscn",
 			"res://ui/scenes/menu_settings.tscn"]:
@@ -328,22 +390,19 @@ func test_paths() -> void:
 	sniper.queue_free()
 	blocker.queue_free()
 
-	# Fireball: Meteor knocks slimes back (not bosses); Inferno burns and leaves a fire patch.
+	# Fireball: Meteor slows slimes; Inferno burns and leaves a fire patch.
 	var boss: SlimeBase = spawn_slime(manager, GameC.EnemyType.SLIME_BOSS_ONE, 400)
 	await wait_frames(2)
 	boss.speed = 0
-	var tank_at: float = tank.progress
-	var boss_at: float = boss.progress
-	for slime: SlimeBase in [tank, boss]:
-		var meteor: FireballExplosion = Fireball.EXPLOSION_SCENE.instantiate()
-		meteor.damage = 10
-		meteor.blast_radius = 30
-		meteor.knockback = 35
-		manager.add_child(meteor)
-		meteor.global_position = slime.get_hit_position()
+	var meteor: FireballExplosion = Fireball.EXPLOSION_SCENE.instantiate()
+	meteor.damage = 10
+	meteor.blast_radius = 30
+	meteor.slow_time = 1.0
+	manager.add_child(meteor)
+	meteor.global_position = tank.get_hit_position()
 	await wait_frames(20)
-	check(is_equal_approx(tank.progress, tank_at - 35), "Meteor knocks slimes back")
-	check(is_equal_approx(boss.progress, boss_at), "bosses can't be knocked back")
+	check(is_equal_approx(tank.effect_strength(SlimeBase.Effect.SLOW), FireballExplosion.METEOR_SLOW),
+		"Meteor slows the slimes it hits")
 
 	var inferno: FireballExplosion = Fireball.EXPLOSION_SCENE.instantiate()
 	inferno.damage = 10
@@ -420,6 +479,143 @@ func test_fast_forward() -> void:
 	LevelState.set_time_scale(1)
 	check(Engine.physics_ticks_per_second == 60, "physics ticks go back to 60 at normal speed")
 
+## The castle shoots the slimes closest to it, using the castle research upgrades.
+func test_castle_arrows() -> void:
+	print("Castle arrows")
+	var manager: Node = await start_level(1)
+	var castle: Castle = manager.find_child("Castle", true, false)
+	var end: float = manager.find_child("EnemyPath", true, false).curve.get_baked_length()
+	var slimes: Array[SlimeBase] = []
+	for i in 3:
+		slimes.append(spawn_slime(manager, GameC.EnemyType.GREEN_SLIME, end - 40 - 12 * i))
+	await wait_frames(2)
+	for slime in slimes:
+		slime.speed = 0
+		slime.max_health = 1000
+		slime.health = 1000
+	await wait_frames(150) # 2.5s: past the first shot (one every 1.67s at the start)
+	var hurt: Array = slimes.filter(func(s: SlimeBase) -> bool: return s.health < 1000)
+	check(hurt.size() == 1 and hurt[0] == slimes[0], "the castle shoots the slime closest to it")
+
+	var saved: Dictionary = GameState.research_levels.duplicate()
+	GameState.research_levels["castle_arrows"] = GameC.research_node(&"castle_arrows").max_level()
+	GameState.research_levels["castle_damage"] = GameC.research_node(&"castle_damage").max_level()
+	castle.cooldown_progress = 1000 # Shoot on the next frame
+	await wait_frames(1)
+	var arrows: Array = castle.targeter.get_children().filter(func(n: Node) -> bool: return n is Arrow)
+	check(arrows.size() == 3 and arrows.all(func(a: Arrow) -> bool: return a.damage == 40),
+		"castle upgrades add arrows and damage (%d arrows)" % arrows.size())
+	GameState.research_levels = saved
+
+## The research upgrades that are rules rather than stat changes, each in a real level.
+func test_research_rules() -> void:
+	print("Research rules")
+	var saved: Dictionary = GameState.research_levels.duplicate()
+	for id: String in ["head_start", "head_start", "scorch", "second_wind", "masonry", "interest", "burning_arrows",
+			"aftershock", "lingering_weakness", "retained_heat", "forge", "scout"]:
+		GameState.research_levels[id] = GameState.research_levels.get(id, 0) + 1
+	var manager: Node = await start_level(1)
+	check(LevelState.gold == GameC.START_GOLD + 200, "Head start x2: +200 starting gold")
+	var hud: Node = manager.find_child("HUD", true, false)
+	await wait_frames(2)
+	check(hud.wave_enemies.text.contains("Wave 2:") and hud.wave_enemies.text.contains("Wave 3:"),
+		"Scout previews the next two waves")
+
+	var tank: SlimeBase = spawn_slime(manager, GameC.EnemyType.TANK_SLIME, 150)
+	await wait_frames(2)
+	tank.speed = 0
+	tank.max_health = 10000
+	tank.health = 10000
+	tank.apply_effect(SlimeBase.Effect.BURN, 5.0, 1)
+	var hp: int = tank.health
+	tank.take_damage(10)
+	check(hp - tank.health == 12, "Scorch: burning slimes take 20%% more damage (%d)" % (hp - tank.health))
+	tank.effects.clear()
+
+	var zap: Tower = add_tower(manager, GameC.TowerType.ZAP, tank.get_hit_position() + Vector2(0, 40), 4, 1)
+	await wait_frames(3)
+	zap.try_attack()
+	await wait_frames(int(zap.stat("stun_time") * 60) + 10)
+	check(not tank.is_stunned() and tank.has_effect(SlimeBase.Effect.WEAKENED), "Lingering weakness outlasts the stun")
+	zap.queue_free()
+
+	var blasts: Array = []
+	var meteor: FireballExplosion = Fireball.EXPLOSION_SCENE.instantiate()
+	meteor.damage = 10
+	meteor.aftershock = true
+	manager.add_child(meteor)
+	meteor.global_position = tank.get_hit_position()
+	for frame in 45:
+		await wait_frames(1)
+		for node in manager.get_children():
+			if node is FireballExplosion and node not in blasts:
+				blasts.append(node)
+	check(blasts.size() == 2, "Aftershock: a second blast follows (%d blasts)" % blasts.size())
+
+	var beam: Tower = add_tower(manager, GameC.TowerType.BEAM, tank.get_hit_position() + Vector2(0, 40), 4, 0)
+	await wait_frames(3)
+	beam.focus_target = null # As if it had just been on another slime...
+	beam.focus_time = 2.0
+	beam._process(0.0) # ...and now switches to the tank
+	check(beam.focus_target == tank and beam.focus_time == 1.0, "Retained heat keeps half the heat when switching")
+	beam.queue_free()
+
+	var archer: Tower = add_tower(manager, GameC.TowerType.ARCHER, Vector2(-400, -500))
+	var base_range: float = archer.tower_range
+	archer.set_warm(1.0)
+	check(is_equal_approx(archer.tower_range, base_range * Tower.FORGE_RANGE), "Forge: warmed towers reach further")
+	archer.queue_free()
+
+	var castle: Castle = manager.find_child("Castle", true, false)
+	var end: float = manager.find_child("EnemyPath", true, false).curve.get_baked_length()
+	var near_castle: SlimeBase = spawn_slime(manager, GameC.EnemyType.GREEN_SLIME, end - 40) # Small, so it stays clear of the castle
+	await wait_frames(3)
+	near_castle.speed = 0
+	castle.cooldown_progress = 1000
+	await wait_frames(2)
+	var arrows: Array = castle.targeter.get_children().filter(func(n: Node) -> bool: return n is Arrow)
+	check(not arrows.is_empty() and arrows[0].burn_dps > 0, "Burning arrows: castle arrows carry fire")
+	castle.take_damage(5)
+	LevelState.gold = 1000
+	LevelState.waves_started = 1
+	manager.clear_waves()
+	check(castle.current_health == castle.max_health - 4, "Masonry repairs 1 HP per wave cleared")
+	check(LevelState.gold == 1000 + 50 + GameC.WAVE_CLEAR_GOLD, "Interest: 5% of unspent gold at a wave clear")
+	castle.take_damage(1000)
+	check(castle.current_health == 1 and castle.second_wind_used and not LevelState.level_lost,
+		"Second Wind: the castle survives one fatal hit")
+	GameState.research_levels = saved
+
+## Starting the next wave early, paying both waves once the map is clear, and the auto-start timer.
+func test_wave_flow() -> void:
+	print("Wave flow")
+	await start_level(1)
+	LevelState.set_time_scale(3)
+	var gold: int = LevelState.gold
+	SignalBus.wave_start.emit()
+	await wait_frames(1)
+	check(LevelState.waves_started == 1 and LevelState.spawning and not LevelState.can_start_wave(),
+		"wave 1 starts, and the next can't start while it's spawning")
+	for frame in 600:
+		if not LevelState.spawning:
+			break
+		await wait_frames(1)
+	check(LevelState.wave_active and LevelState.can_start_wave(), "once wave 1 has spawned, wave 2 can start early")
+	SignalBus.wave_start.emit()
+	await wait_frames(1)
+	check(LevelState.waves_started == 2 and LevelState.waves_cleared == 0, "wave 2 starts while wave 1 is still out")
+	for frame in 60 * 60:
+		if LevelState.waves_cleared == 2 or LevelState.is_level_over():
+			break
+		await wait_frames(1)
+	check(LevelState.waves_cleared == 2 and LevelState.run_best_wave == 2, "both waves count once the map is clear")
+	check(LevelState.gold >= gold + 2 * GameC.WAVE_CLEAR_GOLD, "both waves pay their clear gold")
+	check(LevelState.break_left > GameC.WAVE_BREAK_TIME - 1, "the break timer starts after a clear")
+	LevelState.break_left = 0.05
+	await wait_frames(5)
+	check(LevelState.waves_started == 3, "the next wave starts by itself when the break runs out")
+	LevelState.set_time_scale(1)
+
 ## Fills the map with every tower type, upgrades them, sells one, then plays every wave.
 func test_level_win(level: int) -> void:
 	print("Level %d (win)" % level)
@@ -457,9 +653,17 @@ func test_level_win(level: int) -> void:
 	check(LevelState.gold > gold_before, "selling refunds gold")
 
 	var rp_before: int = GameState.rp
+	var best_before: int = GameState.best_wave(level)
+	var stars_before: int = GameState.level_stars(level)
 	await play_until_over()
-	check(LevelState.level_won, "level %d won (wave %d)" % [level, LevelState.wave])
+	check(LevelState.level_won, "level %d won (wave %d)" % [level, LevelState.waves_cleared])
+	var expected_rp: int = maxi(LevelState.wave_count() - best_before, 0) * GameC.RP_PER_NEW_WAVE \
+		+ maxi(LevelState.stars_earned - stars_before, 0) * GameC.RP_PER_STAR
+	check(LevelState.earned_rp == expected_rp, "RP for new waves and stars: %d (expected %d, %d stars)"
+		% [LevelState.earned_rp, expected_rp, LevelState.stars_earned])
 	check(GameState.rp == rp_before + LevelState.earned_rp, "earned RP was banked once")
+	check(GameState.best_wave(level) == LevelState.wave_count() and GameState.level_stars(level) >= LevelState.stars_earned,
+		"best wave and stars are saved")
 	check(GameState.highest_level_cleared >= level, "level %d marked cleared" % level)
 
 func test_level_loss() -> void:
@@ -469,6 +673,7 @@ func test_level_loss() -> void:
 	castle.current_health = 1
 	await play_until_over()
 	check(LevelState.level_lost, "losing with no towers ends the level")
+	check(LevelState.earned_rp == 0, "replaying waves you've already cleared pays no RP")
 	check(get_tree().get_nodes_in_group("slime").is_empty(), "slimes cleared on loss")
 	LevelState.exit_to_command_center()
 	await wait_frames(3)

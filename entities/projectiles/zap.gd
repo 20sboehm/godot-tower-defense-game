@@ -10,16 +10,18 @@ var target: SlimeBase
 var damage: int
 var stun_time: float
 var weaken: float
+var weaken_time: float
 
 @onready var lifetime_timer: Timer = $LifetimeTimer
 
-static func create(_target: SlimeBase, _damage: int, _stun_time: float, _weaken: float,
+static func create(_target: SlimeBase, _damage: int, _stun_time: float, _weaken: float, _weaken_time: float,
 		length: float, angle: float) -> Zap:
 	var zap: Zap = load("res://entities/projectiles/scenes/zap.tscn").instantiate()
 	zap.target = _target
 	zap.damage = _damage
 	zap.stun_time = _stun_time
 	zap.weaken = _weaken
+	zap.weaken_time = _weaken_time
 	zap.scale.x = length / SPRITE_WIDTH
 	zap.rotation = angle
 	zap.material.set_shader_parameter("sprite_width", length)
@@ -31,4 +33,4 @@ func _ready() -> void:
 	target.take_damage(damage)
 	target.apply_effect(SlimeBase.Effect.STUN, stun_time)
 	if weaken > 0:
-		target.apply_effect(SlimeBase.Effect.WEAKENED, stun_time, weaken)
+		target.apply_effect(SlimeBase.Effect.WEAKENED, weaken_time, weaken)

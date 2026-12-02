@@ -11,13 +11,16 @@ change you hand back, not once per file.
 ## Project basics
 
 - Godot 4.7 (`E:/Godot/Godot_v4.7.2-stable_win64_console.exe`); GDScript with static types.
-- Towers, enemies and levels (with their waves) are Resources in `data/towers/`,
-  `data/enemies/` and `data/levels/` (classes in `data/*.gd`). `GameC`
+- Towers, enemies, levels (with their waves) and research are Resources in `data/towers/`,
+  `data/enemies/`, `data/levels/` and `data/research/` (classes in `data/*.gd`). `GameC`
   (`globals_and_resources/game_const.gd`) loads and checks them at startup, holds the enums and
-  the permanent upgrades, and its header explains how to add content. Enum values are stored as
+  the economy constants, and its header explains how to add content. Enum values are stored as
   numbers in the .tres files, so only add new enum values at the end.
 - Smoke test (run after gameplay or UI changes; must print `ALL SMOKE TESTS PASSED`):
   `<godot>_console.exe --headless --path . --fixed-fps 60 res://tests/smoke_test.tscn`
+- Balance bot (plays levels with scripted strategies, fast; use it before and after balance
+  changes): `<godot>_console.exe --headless --path . --fixed-fps 60 res://tests/balance_bot.tscn
+  -- [--levels=1,2] [--strategies=all] [--runs=2] [--research=none|all] [--out=report.md]`.
 - Screenshots for checking UI/art by eye (run without `--headless`):
   `res://tests/screenshots.tscn -- --out=<folder>` and
   `res://tests/art_preview.tscn -- --out=<file> [--showcase] [--level=N] [--zoom=3]`.

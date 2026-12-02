@@ -1,0 +1,88 @@
+[gd_resource type="Resource" script_class="ResearchColumn" format=3]
+
+[ext_resource type="Script" path="res://data/research_node.gd" id="1_whvqm"]
+[ext_resource type="Script" path="res://data/research_column.gd" id="2_yr81v"]
+
+[sub_resource type="Resource" id="Resource_gs61f"]
+script = ExtResource("1_whvqm")
+id = &"zap"
+label = "Zap"
+description = "Unlock the Zap tower."
+costs = Array[int]([3])
+
+[sub_resource type="Resource" id="Resource_yn6ak"]
+script = ExtResource("1_whvqm")
+id = &"stun_length"
+label = "Stun length"
+description = "+0.1s stun, per level."
+row = 2
+costs = Array[int]([1, 1, 2])
+requires = Array[StringName]([&"zap"])
+tower = 3
+stat = "stun_time"
+add_per_level = 0.1
+
+[sub_resource type="Resource" id="Resource_3ifop"]
+script = ExtResource("1_whvqm")
+id = &"wide_arcs"
+label = "Wide arcs"
+description = "Storm: chains reach 40 further between slimes."
+row = 3
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"stun_length"])
+tower = 3
+path = 0
+stat = "chain_range"
+add_per_level = 40.0
+
+[sub_resource type="Resource" id="Resource_35rbn"]
+script = ExtResource("1_whvqm")
+id = &"lingering_weakness"
+label = "Lingering weakness"
+description = "Overcharge: slimes stay weakened for 1s after the stun ends."
+row = 3
+lane = 1
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"stun_length"])
+
+[sub_resource type="Resource" id="Resource_0vy8l"]
+script = ExtResource("1_whvqm")
+id = &"thunderhead"
+label = "Thunderhead"
+description = "Storm capstone: chains jump to 3 more slimes."
+row = 4
+lanes = 2
+costs = Array[int]([5])
+requires = Array[StringName]([&"wide_arcs"])
+capstone = true
+tower = 3
+path = 0
+stat = "zap_count"
+add_per_level = 3.0
+
+[sub_resource type="Resource" id="Resource_psntl"]
+script = ExtResource("1_whvqm")
+id = &"paralysis"
+label = "Paralysis"
+description = "Overcharge capstone: the stun weakness is 50% stronger."
+row = 4
+lane = 1
+lanes = 2
+costs = Array[int]([5])
+requires = Array[StringName]([&"lingering_weakness"])
+capstone = true
+tower = 3
+path = 1
+stat = "stun_bonus"
+mult_per_level = 0.5
+
+[resource]
+script = ExtResource("2_yr81v")
+id = &"zap"
+label = "Zap"
+color = Color(0.9490196, 0.8235294, 0.29411766, 1)
+order = 2
+lane_names = Array[String](["Storm", "Overcharge"])
+nodes = Array[ExtResource("1_whvqm")]([SubResource("Resource_gs61f"), SubResource("Resource_yn6ak"), SubResource("Resource_3ifop"), SubResource("Resource_35rbn"), SubResource("Resource_0vy8l"), SubResource("Resource_psntl")])

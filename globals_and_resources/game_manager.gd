@@ -22,10 +22,10 @@ var selected_tower_blueprint: GameC.TowerType = GameC.TowerType.NONE:
 			icon.position = calc_grid_pos(get_global_mouse_position())
 
 var icon: Sprite2D
-var done_spawning: bool = false
 
 @onready var spawner: Node2D = $Spawner
 @onready var tile_map: TileMap = $TileMap
+@onready var castle: Castle = find_child("Castle", true, false)
 
 func _ready() -> void:
 	icon = Sprite2D.new()
@@ -40,7 +40,7 @@ func _ready() -> void:
 	SignalBus.click_tower.connect(_on_tower_clicked)
 	SignalBus.upgrade_tower.connect(_on_upgrade_tower)
 	SignalBus.sell_tower.connect(_on_sell_tower)
-	SignalBus.done_spawning.connect(func() -> void: done_spawning = true)
+	SignalBus.done_spawning.connect(func() -> void: LevelState.spawning = false)
 	SignalBus.castle_destroyed.connect(end_level.bind(false))
 	get_tree().node_added.connect(_on_node_added)
 
@@ -82,14 +82,10 @@ func try_build_tower(t_type: GameC.TowerType, tower_pos: Vector2) -> Tower:
 	LevelState.tower_selection = new_tower
 	return new_tower
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if LevelState.is_building:
 		icon.position = calc_grid_pos(get_global_mouse_position())
-
-	if done_spawning and get_tree().get_nodes_in_group("slime").is_empty():
-		done_spawning = false
-		wave_over()
-
+	update_waves(delta)
 	queue_redraw()
 
 func _draw() -> void:
@@ -142,40 +138,81 @@ func is_buildable(pos: Vector2) -> bool:
 ## -----------------------------
 
 func _on_wave_start() -> void:
-	if LevelState.wave_active or LevelState.is_level_over() or LevelState.paused:
+	if not LevelState.can_start_wave():
 		return
+	LevelState.waves_started += 1
+	LevelState.spawning = true
 	LevelState.wave_active = true
+	LevelState.break_left = -1
 	spawner.start_wave()
 
-func wave_over() -> void:
-	LevelState.wave_active = false
+## Clears waves once the map is empty, and counts down to the next wave between waves.
+func update_waves(delta: float) -> void:
 	if LevelState.is_level_over():
 		return
-	LevelState.gold += GameC.upgrade_value(GameC.Upgrade.WAVE_CLEAR_AWARD)
+	var map_empty: bool = get_tree().get_nodes_in_group("slime").is_empty()
+	LevelState.wave_active = LevelState.spawning or not map_empty
+	if LevelState.wave_active:
+		return
+	if LevelState.waves_cleared < LevelState.waves_started:
+		clear_waves()
+		return
+	if LevelState.break_left >= 0:
+		LevelState.break_left -= delta # Game time, so it waits while paused
+		if LevelState.break_left <= 0:
+			LevelState.break_left = -1
+			_on_wave_start()
 
-	if LevelState.wave >= GameC.level(LevelState.level).wave_count():
+## Pays out every started wave that isn't paid yet (more than one if the player started waves
+## early), then wins the level or starts the break before the next wave.
+func clear_waves() -> void:
+	for wave in range(LevelState.waves_cleared + 1, LevelState.waves_started + 1):
+		if GameState.owns_research(&"interest"):
+			LevelState.gold += mini(floori(LevelState.gold * GameC.INTEREST_RATE), GameC.INTEREST_CAP)
+		LevelState.gold += GameC.WAVE_CLEAR_GOLD
+		if GameState.owns_research(&"masonry") and castle:
+			castle.repair(1)
+		if wave > maxi(GameState.best_wave(LevelState.level), LevelState.run_best_wave):
+			LevelState.earned_rp += GameC.RP_PER_NEW_WAVE
+		LevelState.run_best_wave = maxi(LevelState.run_best_wave, wave)
+	LevelState.waves_cleared = LevelState.waves_started
+	if LevelState.waves_cleared >= LevelState.wave_count():
 		end_level(true)
 	else:
-		LevelState.wave += 1
+		LevelState.break_left = GameC.WAVE_BREAK_TIME
+
+## Stars for a win: 1 for clearing, 1 for keeping the castle at half health or more, 1 for not
+## losing any castle health.
+func count_stars() -> int:
+	if castle == null:
+		return 1
+	var stars: int = 1
+	if castle.current_health * 2 >= castle.max_health:
+		stars += 1
+	if castle.is_untouched():
+		stars += 1
+	return stars
 
 func end_level(won: bool) -> void:
 	if LevelState.is_level_over():
 		return
 	LevelState.set_time_scale(1)
 	LevelState.wave_active = false
+	LevelState.break_left = -1
 	if won:
 		LevelState.level_won = true
+		LevelState.stars_earned = count_stars()
+		var new_stars: int = LevelState.stars_earned - GameState.level_stars(LevelState.level)
+		LevelState.earned_rp += maxi(new_stars, 0) * GameC.RP_PER_STAR
 		GameState.mark_level_cleared(LevelState.level)
 	else:
 		LevelState.level_lost = true
 		for hitbox in get_tree().get_nodes_in_group("slime"):
 			hitbox.get_parent().queue_free()
-	GameState.add_rp(LevelState.earned_rp)
+	LevelState.bank_progress()
 
 func _on_enemy_killed(enemy: GameC.EnemyType) -> void:
-	var kill_award_mult: float = GameC.upgrade_value(GameC.Upgrade.ENEMY_KILL_AWARD_MULTIPLIER)
-	LevelState.gold += int(GameC.enemy(enemy).gold_award * kill_award_mult)
-	LevelState.earned_rp += GameC.enemy(enemy).rp_award
+	LevelState.gold += GameC.enemy(enemy).gold_award
 
 ## ---------------------------------------
 ## ---------- SELECTION / UPGRADES ----------
@@ -223,7 +260,7 @@ func debug_print_gold_per_wave() -> void:
 	var level: LevelDef = GameC.level(LevelState.level)
 	for wave in range(1, level.wave_count() + 1):
 		print("Wave %d: %d gold" % [wave, gold])
-		gold += GameC.upgrade_value(GameC.Upgrade.WAVE_CLEAR_AWARD)
+		gold += GameC.WAVE_CLEAR_GOLD
 		for phase: SpawnPhase in level.wave_phases(wave):
 			gold += phase.count * GameC.enemy(phase.enemy_type).gold_award
 

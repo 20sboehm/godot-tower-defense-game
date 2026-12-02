@@ -1,14 +1,17 @@
 extends Node
-## Game data: towers, enemies and levels are Resources in data/; permanent upgrades are below.
+## Game data: towers, enemies, levels and research are Resources in data/, loaded and checked
+## here. The economy's fixed numbers are the constants below.
 ##
 ## Adding content:
-##   Tower:  add a TowerType, a TowerDef .tres in data/towers/, and the tower's scene.
-##           The HUD and the unlock menu pick it up.
+##   Tower:  add a TowerType, a TowerDef .tres in data/towers/, and the tower's scene. The HUD
+##           picks it up. To lock it behind research, add a research column whose row-1 upgrade
+##           has the tower's name in lower case as its id (e.g. "fireball").
 ##   Enemy:  add an EnemyType, an EnemyDef .tres in data/enemies/, and its scene. Basic enemies
 ##           can use slime_base.gd directly with `enemy_type` set in the inspector.
 ##   Level:  add a LevelDef .tres in data/levels/ (scene, icon, waves) with the next number.
 ##           Clearing level N unlocks level N + 1.
-##   Upgrade: add an Upgrade and an entry in upgrade_data. The upgrade menu picks it up.
+##   Research: add a ResearchNode to a ResearchColumn in data/research/ (see research_node.gd).
+##           The research screen lays it out from its row and lane.
 ##
 ## The .tres files store enum values as numbers, so only ever add new enum values at the end.
 ## Every file in data/ is checked at startup; problems show up as errors in the Output panel.
@@ -35,23 +38,36 @@ enum TowerType {
 	OVEN,
 }
 
-enum Upgrade {
-	START_GOLD,
-	WAVE_CLEAR_AWARD,
-	ENEMY_KILL_AWARD_MULTIPLIER,
-	CASTLE_HEALTH,
-}
-
 const TOWER_DIR: String = "res://data/towers"
 const ENEMY_DIR: String = "res://data/enemies"
 const LEVEL_DIR: String = "res://data/levels"
+const RESEARCH_DIR: String = "res://data/research"
 
-## Fraction of a tower's total cost refunded when it is sold.
-const SELL_REFUND: float = 0.8
+## Gold
+const START_GOLD: int = 250
+const WAVE_CLEAR_GOLD: int = 100
+const SELL_REFUND: float = 0.5 ## Fraction of a tower's total cost refunded when it is sold
+const SALVAGE_REFUND: float = 0.8 ## ...with the Salvage research
+const INTEREST_RATE: float = 0.05 ## Interest research: share of unspent gold paid per wave clear
+const INTEREST_CAP: int = 100
+
+## Research points: earned for progress, never for kills, so replaying doesn't grind.
+const RP_PER_NEW_WAVE: int = 2 ## The first time each wave of a level is cleared
+const RP_PER_STAR: int = 5 ## Each star, the first time it's earned
+
+## Seconds between waves before the next one starts on its own (from wave 2 on).
+const WAVE_BREAK_TIME: float = 30.0
+
+## Research rules
+const CASTLE_BURN_DPS: float = 10 ## Burning arrows
+const SCORCH_BONUS: float = 0.2 ## Burning slimes take this much more damage from tower hits
 
 var _towers: Dictionary[TowerType, TowerDef] = {}
 var _enemies: Dictionary[EnemyType, EnemyDef] = {}
 var _levels: Array[LevelDef] = [] # Level 1 first
+var _research_columns: Array[ResearchColumn] = [] # Left to right
+var _research: Dictionary[StringName, ResearchNode] = {}
+var _tower_research: Dictionary = {} # TowerType -> Array of ResearchNodes that change its stats
 
 ## Loaded here rather than in _ready so other autoloads can use the data in their own _ready.
 func _init() -> void:
@@ -72,6 +88,19 @@ func _init() -> void:
 		if _check(def != null, "%s is not a LevelDef" % res.resource_path):
 			_levels.append(def)
 	_levels.sort_custom(func(a: LevelDef, b: LevelDef) -> bool: return a.number < b.number)
+	for res: Resource in _load_dir(RESEARCH_DIR):
+		var column: ResearchColumn = res as ResearchColumn
+		if _check(column != null, "%s is not a ResearchColumn" % res.resource_path):
+			_research_columns.append(column)
+	_research_columns.sort_custom(func(a: ResearchColumn, b: ResearchColumn) -> bool: return a.order < b.order)
+	for column in _research_columns:
+		for node in column.nodes:
+			if _check(node.id not in _research, "Two research upgrades have the id %s" % node.id):
+				_research[node.id] = node
+			if node.tower != TowerType.NONE:
+				if node.tower not in _tower_research:
+					_tower_research[node.tower] = []
+				_tower_research[node.tower].append(node)
 	_validate_data()
 
 func _load_dir(dir: String) -> Array[Resource]:
@@ -113,13 +142,36 @@ func enemy_types() -> Array[EnemyType]:
 	return types
 
 func tower_sell_value(t_type: TowerType, lvl: int, path: int) -> int:
-	return int(tower(t_type).total_cost(lvl, path) * SELL_REFUND)
+	var refund: float = SALVAGE_REFUND if GameState.owns_research(&"salvage") else SELL_REFUND
+	return int(tower(t_type).total_cost(lvl, path) * refund)
 
-func upgrade_value(upgrade: Upgrade) -> Variant:
-	return upgrade_data[upgrade]["lvl_data"][GameState.get_upgrade_level(upgrade)]["value"]
+## ------------------------------
+## ---------- RESEARCH ----------
+## ------------------------------
 
-func upgrade_max_level(upgrade: Upgrade) -> int:
-	return upgrade_data[upgrade]["lvl_data"].size()
+func research_columns() -> Array[ResearchColumn]:
+	return _research_columns
+
+func research_node(id: StringName) -> ResearchNode:
+	return _research.get(id)
+
+func has_research(id: StringName) -> bool:
+	return id in _research
+
+## A research upgrade's value at its current level (ResearchNode.values), e.g. castle damage.
+func research_value(id: StringName) -> float:
+	var node: ResearchNode = _research[id]
+	return node.values[mini(GameState.research_level(id), node.values.size() - 1)]
+
+## A tower's stats at a level, with every research upgrade that changes them applied.
+func research_stats(t_type: TowerType, lvl: int, path: int) -> Dictionary:
+	var stats: Dictionary = tower(t_type).stats(lvl, path).duplicate()
+	for node: ResearchNode in _tower_research.get(t_type, []):
+		var research_lvl: int = GameState.research_level(node.id)
+		if research_lvl == 0 or (node.path >= 0 and node.path != path) or not stats.has(node.stat):
+			continue
+		stats[node.stat] = node.modify(stats[node.stat], research_lvl)
+	return stats
 
 ## ---------------------------
 ## ---------- CHECKS ----------
@@ -133,6 +185,7 @@ func _check(condition: bool, message: String) -> bool:
 
 ## Catches missing or broken data at startup instead of mid-level.
 func _validate_data() -> void:
+	_validate_research()
 	for t_type: TowerType in TowerType.values():
 		if t_type != TowerType.NONE:
 			_check(t_type in _towers, "No TowerDef in %s for %s" % [TOWER_DIR, TowerType.find_key(t_type)])
@@ -145,6 +198,16 @@ func _validate_data() -> void:
 		_check(def.max_level() > 0, "%s has no levels" % path)
 		for i in def.levels.size():
 			_check(def.levels[i] != null and not def.levels[i].stats.is_empty(), "%s level %d has no stats" % [path, i + 1])
+		if def.sprite != null:
+			var frames: int = def.sprite.get_width() / def.sprite.get_height() # Square frames
+			for p in range(-1, def.paths.size()):
+				for lvl in range(1, def.max_level() + 1):
+					if lvl > def.levels.size() and p < 0:
+						continue
+					if lvl <= def.levels.size() and p >= 0:
+						continue
+					_check(def.sprite_frame(lvl, p) < frames, "%s level %d%s uses sprite frame %d, but the sheet has %d" \
+						% [path, lvl, "" if p < 0 else " (" + def.paths[p].name + ")", def.sprite_frame(lvl, p), frames])
 		if not def.has_paths():
 			continue
 		if not _check(def.paths.size() == 2 and def.paths[0] != null and def.paths[1] != null,
@@ -173,210 +236,20 @@ func _validate_data() -> void:
 				_check(phase.enemy_type in _enemies and enemy(phase.enemy_type).scene != null,
 					"%s wave %d uses %s, which has no scene" % [path, wave, EnemyType.find_key(phase.enemy_type)])
 
-## Permanent upgrades bought with research points. Each level's value replaces the last.
-var upgrade_data: Dictionary = {
-	Upgrade.START_GOLD: {
-		"label": "Start Gold",
-		"unit": " gold", # Shown after the value in the upgrade menu
-		"lvl_data": {
-			1: {
-				"upgrade_cost": 0,
-				"value": 250,
-			},
-			2: {
-				"upgrade_cost": 20,
-				"value": 350,
-			},
-			3: {
-				"upgrade_cost": 40,
-				"value": 450,
-			},
-			4: {
-				"upgrade_cost": 80,
-				"value": 550,
-			},
-			5: {
-				"upgrade_cost": 120,
-				"value": 700,
-			},
-			6: {
-				"upgrade_cost": 180,
-				"value": 850,
-			},
-			7: {
-				"upgrade_cost": 240,
-				"value": 1000,
-			},
-			8: {
-				"upgrade_cost": 320,
-				"value": 1200,
-			},
-			9: {
-				"upgrade_cost": 400,
-				"value": 1400,
-			},
-			10: {
-				"upgrade_cost": 500,
-				"value": 1600,
-			},
-			11: {
-				"upgrade_cost": 600,
-				"value": 1900,
-			},
-			12: {
-				"upgrade_cost": 720,
-				"value": 2200,
-			},
-			13: {
-				"upgrade_cost": 840,
-				"value": 2500,
-			},
-			14: {
-				"upgrade_cost": 980,
-				"value": 2800,
-			},
-			15: {
-				"upgrade_cost": 1120,
-				"value": 3400,
-			},
-		}
-	},
-	Upgrade.WAVE_CLEAR_AWARD: {
-		"label": "Wave Clear Award",
-		"unit": " gold",
-		"lvl_data": {
-			1: {
-				"upgrade_cost": 0,
-				"value": 100,
-			},
-			2: {
-				"upgrade_cost": 20,
-				"value": 120,
-			},
-			3: {
-				"upgrade_cost": 40,
-				"value": 150,
-			},
-			4: {
-				"upgrade_cost": 80,
-				"value": 180,
-			},
-			5: {
-				"upgrade_cost": 120,
-				"value": 220,
-			},
-			6: {
-				"upgrade_cost": 180,
-				"value": 260,
-			},
-			7: {
-				"upgrade_cost": 240,
-				"value": 320,
-			},
-			8: {
-				"upgrade_cost": 320,
-				"value": 400,
-			},
-			9: {
-				"upgrade_cost": 400,
-				"value": 500,
-			},
-			10: {
-				"upgrade_cost": 500,
-				"value": 600,
-			},
-		}
-	},
-	Upgrade.ENEMY_KILL_AWARD_MULTIPLIER: {
-		"label": "Enemy Kill Award",
-		"unit": "x gold",
-		"lvl_data": {
-			1: {
-				"upgrade_cost": 0,
-				"value": 1.0,
-			},
-			2: {
-				"upgrade_cost": 20,
-				"value": 1.1,
-			},
-			3: {
-				"upgrade_cost": 40,
-				"value": 1.2,
-			},
-			4: {
-				"upgrade_cost": 80,
-				"value": 1.3,
-			},
-			5: {
-				"upgrade_cost": 120,
-				"value": 1.4,
-			},
-			6: {
-				"upgrade_cost": 180,
-				"value": 1.6,
-			},
-			7: {
-				"upgrade_cost": 240,
-				"value": 1.8,
-			},
-			8: {
-				"upgrade_cost": 320,
-				"value": 2.0,
-			},
-			9: {
-				"upgrade_cost": 400,
-				"value": 2.2,
-			},
-			10: {
-				"upgrade_cost": 500,
-				"value": 2.4,
-			},
-		}
-	},
-	Upgrade.CASTLE_HEALTH: {
-		"label": "Tower Health",
-		"unit": " HP",
-		"lvl_data": {
-			1: {
-				"upgrade_cost": 0,
-				"value": 20,
-			},
-			2: {
-				"upgrade_cost": 20,
-				"value": 30,
-			},
-			3: {
-				"upgrade_cost": 40,
-				"value": 40,
-			},
-			4: {
-				"upgrade_cost": 80,
-				"value": 50,
-			},
-			5: {
-				"upgrade_cost": 120,
-				"value": 60,
-			},
-			6: {
-				"upgrade_cost": 180,
-				"value": 80,
-			},
-			7: {
-				"upgrade_cost": 240,
-				"value": 100,
-			},
-			8: {
-				"upgrade_cost": 320,
-				"value": 120,
-			},
-			9: {
-				"upgrade_cost": 400,
-				"value": 150,
-			},
-			10: {
-				"upgrade_cost": 500,
-				"value": 180,
-			},
-		}
-	}
-}
+func _validate_research() -> void:
+	for column in _research_columns:
+		var path: String = column.resource_path
+		var spots: Dictionary = {}
+		for node in column.nodes:
+			var where: String = "%s upgrade %s" % [path, node.id]
+			_check(node.row >= 1 and node.lanes >= 1 and node.lane >= 0 and node.lane < node.lanes,
+				"%s has an impossible row/lane" % where)
+			_check(not spots.has([node.row, node.lane]), "%s sits on top of another upgrade" % where)
+			spots[[node.row, node.lane]] = true
+			for need in node.requires:
+				_check(need in _research, "%s requires %s, which doesn't exist" % [where, need])
+			if node.tower != TowerType.NONE:
+				_check(node.stat != "", "%s changes a tower but names no stat" % where)
+			if not node.values.is_empty():
+				_check(node.values.size() == node.max_level() + 1,
+					"%s needs %d values (one without it, then one per level)" % [where, node.max_level() + 1])

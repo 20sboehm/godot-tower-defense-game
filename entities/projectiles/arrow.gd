@@ -16,6 +16,8 @@ var proj_range: float
 var aimed: bool = false
 var target: SlimeBase = null ## Aimed arrows: the only slime they can hit.
 var trail: ArrowTrail = null ## Aimed arrows only; set by whoever fires it.
+var burn_dps: float = 0 ## Above 0, hits also set the slime on fire (castle Burning arrows)
+var burn_time: float = 0
 
 @onready var lifetime_timer: Timer = $LifetimeTimer
 
@@ -66,7 +68,7 @@ func _steer(delta: float) -> void:
 	var to_target: Vector2 = target.get_hit_position() - global_position
 	var step: float = AIMED_SPEED * delta
 	if to_target.length() <= step:
-		target.take_damage(damage, armor_pierce)
+		_hit(target)
 		queue_free()
 		return
 	global_position += to_target.normalized() * step
@@ -84,7 +86,12 @@ func _on_area_entered(area: Area2D) -> void:
 	var slime: SlimeBase = area.get_parent()
 	if not slime.is_targetable():
 		return
-	slime.take_damage(damage, armor_pierce)
+	_hit(slime)
 	pierce -= 1
 	if pierce == 0:
 		queue_free()
+
+func _hit(slime: SlimeBase) -> void:
+	slime.take_damage(damage, armor_pierce)
+	if burn_dps > 0:
+		slime.apply_effect(SlimeBase.Effect.BURN, burn_time, burn_dps)

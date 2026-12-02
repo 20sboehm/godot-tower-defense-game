@@ -74,7 +74,7 @@ stats = {
 "damage": 8,
 "pierce": 1
 }
-sprite_frame = 2
+sprite_frame = 4
 
 [sub_resource type="Resource" id="Resource_7pv5l"]
 script = ExtResource("1_41dcb")
@@ -87,7 +87,7 @@ stats = {
 "damage": 10,
 "pierce": 2
 }
-sprite_frame = 3
+sprite_frame = 5
 
 [sub_resource type="Resource" id="Resource_blmwk"]
 script = ExtResource("2_54bqq")

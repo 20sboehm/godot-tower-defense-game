@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="ResearchColumn" format=3]
+
+[ext_resource type="Script" path="res://data/research_node.gd" id="1_3a870"]
+[ext_resource type="Script" path="res://data/research_column.gd" id="2_xnc1a"]
+
+[sub_resource type="Resource" id="Resource_snvhy"]
+script = ExtResource("1_3a870")
+id = &"castle"
+label = "Castle"
+description = "Your castle shoots the slimes closest to it."
+
+[sub_resource type="Resource" id="Resource_6t3ri"]
+script = ExtResource("1_3a870")
+id = &"castle_damage"
+label = "Arrow damage"
+description = "Castle arrows deal more damage."
+row = 2
+lanes = 3
+costs = Array[int]([1, 1, 1, 1])
+requires = Array[StringName]([&"castle"])
+values = Array[float]([10.0, 15.0, 20.0, 30.0, 40.0])
+
+[sub_resource type="Resource" id="Resource_3fgch"]
+script = ExtResource("1_3a870")
+id = &"castle_fire_rate"
+label = "Fire rate"
+description = "The castle shoots more often (shots per second)."
+row = 2
+lane = 1
+lanes = 3
+costs = Array[int]([1, 1, 1, 1])
+requires = Array[StringName]([&"castle"])
+values = Array[float]([0.6, 0.75, 0.9, 1.1, 1.3])
+
+[sub_resource type="Resource" id="Resource_ena8k"]
+script = ExtResource("1_3a870")
+id = &"castle_health"
+label = "Castle health"
+description = "The castle has more HP."
+row = 2
+lane = 2
+lanes = 3
+costs = Array[int]([1, 1, 1, 1])
+requires = Array[StringName]([&"castle"])
+values = Array[float]([20.0, 30.0, 40.0, 50.0, 60.0])
+
+[sub_resource type="Resource" id="Resource_2fya0"]
+script = ExtResource("1_3a870")
+id = &"castle_arrows"
+label = "Arrows"
+description = "The castle shoots this many of the closest slimes at once, one arrow each."
+row = 3
+lanes = 3
+costs = Array[int]([3, 3])
+requires = Array[StringName]([&"castle_damage"])
+values = Array[float]([1.0, 2.0, 3.0])
+
+[sub_resource type="Resource" id="Resource_fvqd1"]
+script = ExtResource("1_3a870")
+id = &"castle_range"
+label = "Range"
+description = "The castle reaches further."
+row = 3
+lane = 1
+lanes = 3
+costs = Array[int]([1, 1, 1])
+requires = Array[StringName]([&"castle_fire_rate"])
+values = Array[float]([90.0, 110.0, 130.0, 150.0])
+
+[sub_resource type="Resource" id="Resource_qu1y7"]
+script = ExtResource("1_3a870")
+id = &"masonry"
+label = "Masonry"
+description = "The castle regains 1 HP after each wave (never above its max)."
+row = 3
+lane = 2
+lanes = 3
+costs = Array[int]([2])
+requires = Array[StringName]([&"castle_health"])
+
+[sub_resource type="Resource" id="Resource_bpjtd"]
+script = ExtResource("1_3a870")
+id = &"burning_arrows"
+label = "Burning arrows"
+description = "Castle arrows set slimes on fire, which also stops healing."
+row = 4
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"castle_arrows"])
+
+[sub_resource type="Resource" id="Resource_llb77"]
+script = ExtResource("1_3a870")
+id = &"second_wind"
+label = "Second Wind"
+description = "Capstone: once per level, a hit that would destroy the castle leaves it at 1 HP."
+row = 4
+lane = 1
+lanes = 2
+costs = Array[int]([5])
+requires = Array[StringName]([&"masonry"])
+capstone = true
+
+[resource]
+script = ExtResource("2_xnc1a")
+id = &"castle"
+label = "Castle"
+color = Color(0.7019608, 0.6509804, 0.9098039, 1)
+order = 5
+lane_names = Array[String](["Offense", "Speed", "Defense"])
+nodes = Array[ExtResource("1_3a870")]([SubResource("Resource_snvhy"), SubResource("Resource_6t3ri"), SubResource("Resource_3fgch"), SubResource("Resource_ena8k"), SubResource("Resource_2fya0"), SubResource("Resource_fvqd1"), SubResource("Resource_qu1y7"), SubResource("Resource_bpjtd"), SubResource("Resource_llb77")])

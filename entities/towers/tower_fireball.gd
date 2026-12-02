@@ -14,7 +14,8 @@ func try_attack() -> bool:
 	fireball.blast_radius = stat("blast_radius")
 	fireball.burn_dps = stat("burn_dps", 0)
 	fireball.fire_patch_time = stat("fire_patch_time", 0)
-	fireball.knockback = stat("knockback", 0)
+	fireball.slow_time = stat("slow_time", 0)
+	fireball.aftershock = path == 1 and GameState.owns_research(&"aftershock")
 	targeter.add_child(fireball)
 	return true
 

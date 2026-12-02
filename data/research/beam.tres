@@ -1,0 +1,88 @@
+[gd_resource type="Resource" script_class="ResearchColumn" format=3]
+
+[ext_resource type="Script" path="res://data/research_node.gd" id="1_iuall"]
+[ext_resource type="Script" path="res://data/research_column.gd" id="2_tetja"]
+
+[sub_resource type="Resource" id="Resource_eos3w"]
+script = ExtResource("1_iuall")
+id = &"beam"
+label = "Beam"
+description = "Unlock the Beam tower."
+costs = Array[int]([4])
+
+[sub_resource type="Resource" id="Resource_kkc3i"]
+script = ExtResource("1_iuall")
+id = &"beam_damage"
+label = "Beam damage"
+description = "+10% damage, per level."
+row = 2
+costs = Array[int]([1, 1, 2])
+requires = Array[StringName]([&"beam"])
+tower = 4
+stat = "damage"
+mult_per_level = 0.1
+
+[sub_resource type="Resource" id="Resource_my011"]
+script = ExtResource("1_iuall")
+id = &"retained_heat"
+label = "Retained heat"
+description = "Focus: keeps half its heat when it switches targets."
+row = 3
+lanes = 2
+costs = Array[int]([3])
+requires = Array[StringName]([&"beam_damage"])
+
+[sub_resource type="Resource" id="Resource_p1xuh"]
+script = ExtResource("1_iuall")
+id = &"fourth_facet"
+label = "Fourth facet"
+description = "Prism: 1 more beam."
+row = 3
+lane = 1
+lanes = 2
+costs = Array[int]([4])
+requires = Array[StringName]([&"beam_damage"])
+tower = 4
+path = 1
+stat = "beams"
+add_per_level = 1.0
+
+[sub_resource type="Resource" id="Resource_d3cqh"]
+script = ExtResource("1_iuall")
+id = &"meltdown"
+label = "Meltdown"
+description = "Focus capstone: heat builds up to 40 higher."
+row = 4
+lanes = 2
+costs = Array[int]([5])
+requires = Array[StringName]([&"retained_heat"])
+capstone = true
+tower = 4
+path = 0
+stat = "ramp_max"
+add_per_level = 40.0
+
+[sub_resource type="Resource" id="Resource_m5jib"]
+script = ExtResource("1_iuall")
+id = &"refraction"
+label = "Refraction"
+description = "Prism capstone: each beam deals 20% more damage."
+row = 4
+lane = 1
+lanes = 2
+costs = Array[int]([5])
+requires = Array[StringName]([&"fourth_facet"])
+capstone = true
+tower = 4
+path = 1
+stat = "damage"
+mult_per_level = 0.2
+
+[resource]
+script = ExtResource("2_tetja")
+id = &"beam"
+label = "Beam"
+color = Color(0.43529412, 0.7019608, 0.9490196, 1)
+order = 3
+lane_names = Array[String](["Focus", "Prism"])
+nodes = Array[ExtResource("1_iuall")]([SubResource("Resource_eos3w"), SubResource("Resource_kkc3i"), SubResource("Resource_my011"), SubResource("Resource_p1xuh"), SubResource("Resource_d3cqh"), SubResource("Resource_m5jib")])

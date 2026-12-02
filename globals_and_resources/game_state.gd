@@ -23,14 +23,17 @@ var save_enabled: bool = true
 
 var window_mode: WindowMode = WindowMode.WINDOWED
 var resolution: Resolution = Resolution.TEN_EIGHTY_P
-var rp: int = 0 # Research points: spent on upgrades and tower unlocks.
+var rp: int = 0 # Research points, spent in the research screen.
 
-## Upgrade name (GameC.Upgrade key) -> level. Missing means level 1.
-var upgrade_levels: Dictionary = {}
-## Tower names (GameC.TowerType keys) bought with RP. Towers with unlock_rp_cost 0 are always unlocked.
-var unlocked_towers: Array[String] = []
+## Research upgrade id -> level bought. Missing means not bought (upgrades owned from the start
+## count as level 1 without being stored).
+var research_levels: Dictionary = {}
 ## Highest level number won. Level N is playable once level N - 1 is cleared.
 var highest_level_cleared: int = 0
+## Level number (as a string, for JSON) -> best wave cleared there, and stars earned (0-3).
+## RP is paid the first time each wave and each star is reached.
+var best_waves: Dictionary = {}
+var stars: Dictionary = {}
 
 func _ready() -> void:
 	load_game()
@@ -40,45 +43,80 @@ func _ready() -> void:
 ## ---------- PROGRESSION ----------
 ## ---------------------------------
 
-func add_rp(amount: int) -> void:
-	rp += amount
-	save_game()
+## ------------------------------
+## ---------- RESEARCH ----------
+## ------------------------------
 
-## Spends RP if there is enough. Returns whether it was spent.
-func spend_rp(amount: int) -> bool:
-	if rp < amount:
+func research_level(id: StringName) -> int:
+	var node: ResearchNode = GameC.research_node(id)
+	if node != null and node.starts_owned():
+		return 1
+	return research_levels.get(String(id), 0)
+
+func owns_research(id: StringName) -> bool:
+	return research_level(id) > 0
+
+## Whether the next level of an upgrade can be bought now, or why not (empty means yes).
+func research_blocker(id: StringName) -> String:
+	var node: ResearchNode = GameC.research_node(id)
+	var lvl: int = research_level(id)
+	if lvl >= node.max_level():
+		return "Fully researched."
+	for need in node.requires:
+		if not owns_research(need):
+			return "Needs %s first." % GameC.research_node(need).label
+	if rp < node.cost_at(lvl):
+		return "Needs %d RP. You have %d." % [node.cost_at(lvl), rp]
+	return ""
+
+## Buys the next level of a research upgrade. Returns whether it was bought.
+func buy_research(id: StringName) -> bool:
+	if research_blocker(id) != "":
 		return false
-	rp -= amount
+	var lvl: int = research_level(id)
+	rp -= GameC.research_node(id).cost_at(lvl)
+	research_levels[String(id)] = lvl + 1
 	save_game()
 	return true
 
-func get_upgrade_level(upgrade: GameC.Upgrade) -> int:
-	return upgrade_levels.get(GameC.Upgrade.find_key(upgrade), 1)
+## RP spent on research so far.
+func research_spent() -> int:
+	var total: int = 0
+	for id: String in research_levels:
+		var node: ResearchNode = GameC.research_node(id)
+		if node == null:
+			continue
+		for lvl in research_levels[id]:
+			total += node.cost_at(lvl)
+	return total
 
-## Buys the next level of an upgrade. Returns whether it was bought.
-func buy_upgrade(upgrade: GameC.Upgrade) -> bool:
-	var lvl: int = get_upgrade_level(upgrade)
-	if lvl >= GameC.upgrade_max_level(upgrade):
-		return false
-	if not spend_rp(GameC.upgrade_data[upgrade]["lvl_data"][lvl + 1]["upgrade_cost"]):
-		return false
-	upgrade_levels[GameC.Upgrade.find_key(upgrade)] = lvl + 1
+## Free respec: refunds every upgrade bought.
+func reset_research() -> void:
+	rp += research_spent()
+	research_levels = {}
 	save_game()
-	return true
 
+## A tower is unlocked unless a research upgrade with its name (e.g. "fireball") is unbought.
 func is_tower_unlocked(t_type: GameC.TowerType) -> bool:
-	return GameC.tower(t_type).unlock_rp_cost == 0 \
-		or GameC.TowerType.find_key(t_type) in unlocked_towers
+	var id: StringName = StringName(String(GameC.TowerType.find_key(t_type)).to_lower())
+	return not GameC.has_research(id) or owns_research(id)
 
-## Unlocks a tower with RP. Returns whether it was unlocked.
-func buy_tower_unlock(t_type: GameC.TowerType) -> bool:
-	if is_tower_unlocked(t_type):
-		return false
-	if not spend_rp(GameC.tower(t_type).unlock_rp_cost):
-		return false
-	unlocked_towers.append(GameC.TowerType.find_key(t_type))
+## ---------------------------------
+## ---------- LEVELS ----------
+## ---------------------------------
+
+func best_wave(level: int) -> int:
+	return best_waves.get(str(level), 0)
+
+func level_stars(level: int) -> int:
+	return stars.get(str(level), 0)
+
+## Records a run's progress and banks the RP it earned.
+func record_level_run(level: int, waves_cleared: int, run_stars: int, earned_rp: int) -> void:
+	best_waves[str(level)] = maxi(best_wave(level), waves_cleared)
+	stars[str(level)] = maxi(level_stars(level), run_stars)
+	rp += earned_rp
 	save_game()
-	return true
 
 func is_level_unlocked(level: int) -> bool:
 	return level <= highest_level_cleared + 1
@@ -123,13 +161,14 @@ func center_window() -> void:
 
 func to_save_data() -> Dictionary:
 	return {
-		"version": 2,
+		"version": 3,
 		"window_mode": window_mode,
 		"resolution": resolution,
 		"rp": rp,
-		"upgrade_levels": upgrade_levels,
-		"unlocked_towers": unlocked_towers,
+		"research_levels": research_levels,
 		"highest_level_cleared": highest_level_cleared,
+		"best_waves": best_waves,
+		"stars": stars,
 	}
 
 func save_game() -> void:
@@ -155,40 +194,36 @@ func load_game() -> void:
 
 	apply_save_data(json.data)
 
-## Reads both the current format and the original (version 1) format.
+## Reads the current format (version 3) and converts older ones.
+##
+## Versions 1-2 come from before research: their upgrades, tower unlocks and RP (earned at a much
+## higher rate) are dropped. Instead every wave of each cleared level counts as cleared, and pays
+## its RP; stars weren't tracked then, so they're left to earn.
 func apply_save_data(data: Dictionary) -> void:
 	window_mode = int(data.get("window_mode", window_mode)) as WindowMode
 	resolution = int(data.get("resolution", resolution)) as Resolution
-	rp = int(data.get("rp", rp))
+	research_levels = {}
+	best_waves = {}
+	stars = {}
 
-	if data.get("version", 1) >= 2:
-		upgrade_levels = {}
-		for key: String in data.get("upgrade_levels", {}):
-			upgrade_levels[key] = int(data["upgrade_levels"][key])
-		unlocked_towers.assign(data.get("unlocked_towers", []))
+	var version: int = int(data.get("version", 1))
+	if version >= 3:
+		rp = int(data.get("rp", 0))
 		highest_level_cleared = int(data.get("highest_level_cleared", 0))
+		for id: String in data.get("research_levels", {}):
+			research_levels[id] = int(data["research_levels"][id])
+		for key: String in data.get("best_waves", {}):
+			best_waves[key] = int(data["best_waves"][key])
+		for key: String in data.get("stars", {}):
+			stars[key] = int(data["stars"][key])
 		return
 
-	# Version 1 had one key per upgrade and per unlock.
-	var old_upgrade_keys: Dictionary = {
-		"start_gold_lvl": "START_GOLD",
-		"wave_clear_award_lvl": "WAVE_CLEAR_AWARD",
-		"enemy_kill_award_mult_lvl": "ENEMY_KILL_AWARD_MULTIPLIER",
-		"castle_health_lvl": "CASTLE_HEALTH",
-	}
-	for old_key: String in old_upgrade_keys:
-		if old_key in data:
-			upgrade_levels[old_upgrade_keys[old_key]] = int(data[old_key])
-
-	var old_tower_keys: Dictionary = {
-		"fireball_tower_unlocked": "FIREBALL",
-		"zap_tower_unlocked": "ZAP",
-		"beam_tower_unlocked": "BEAM",
-		"oven_tower_unlocked": "OVEN",
-	}
-	for old_key: String in old_tower_keys:
-		if data.get(old_key, false):
-			unlocked_towers.append(old_tower_keys[old_key])
-
-	if data.get("level_2_unlocked", false):
+	if version == 2:
+		highest_level_cleared = int(data.get("highest_level_cleared", 0))
+	elif data.get("level_2_unlocked", false):
 		highest_level_cleared = 1
+	rp = 0
+	for level in range(1, mini(highest_level_cleared, GameC.level_count()) + 1):
+		var waves: int = GameC.level(level).wave_count()
+		best_waves[str(level)] = waves
+		rp += waves * GameC.RP_PER_NEW_WAVE

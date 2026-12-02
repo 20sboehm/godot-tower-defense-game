@@ -27,6 +27,8 @@ func create_level_buttons() -> void:
 		button.icon = GameC.level(level).icon
 		if GameState.is_level_unlocked(level):
 			button.text = "Start Level %d" % level
+			if GameState.level_stars(level) > 0:
+				button.text += "\n%d of 3 stars" % GameState.level_stars(level)
 			button.button_down.connect(LevelState.start_level.bind(level))
 		else:
 			button.text = "LOCKED"

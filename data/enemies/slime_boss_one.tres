@@ -11,6 +11,4 @@ scene = ExtResource("1_tvvdb")
 hp = 6000
 speed = 20.0
 tower_damage = 100000
-knockback_immune = true
 gold_award = 500
-rp_award = 500

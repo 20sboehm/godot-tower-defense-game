@@ -11,6 +11,7 @@ const COOLDOWN_COLOR_WARM: Color = Color("#ff7a3d")
 const ICED_TINT: Color = Color(1, 2.3, 2.3)
 const ICED_SPEED: float = 0.5
 const WARM_SPEED: float = 1.5
+const FORGE_RANGE: float = 1.1 # Range while warmed by an Oven, with the Forge research
 
 ## Which slime in range a tower attacks. Picked per tower in the tower panel.
 enum TargetMode {
@@ -34,7 +35,9 @@ var uses_targeting: bool = true
 var lvl: int = 1
 ## Index of the chosen upgrade path in TowerDef.paths, or -1 before one is chosen.
 var path: int = -1
-var tower_range: float
+var tower_range: float ## Current range, including Forge while warm
+## Stats at the current level and path, with research applied (see GameC.research_stats).
+var stats: Dictionary = {}
 var atk_cooldown: float
 var atk_cooldown_progress: float = 0
 var is_iced: bool = false
@@ -86,10 +89,9 @@ func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> vo
 func data() -> TowerDef:
 	return GameC.tower(tower_type)
 
-## A stat for the tower's current level, e.g. stat("damage"). Stats only some levels have
-## (e.g. "arrows") need a `default` for the levels without them.
+## A stat for the tower's current level, with research applied, e.g. stat("damage"). Stats only
+## some levels have (e.g. "arrows") need a `default` for the levels without them.
 func stat(stat_name: String, default: Variant = null) -> Variant:
-	var stats: Dictionary = data().stats(lvl, path)
 	if stats.has(stat_name):
 		return stats[stat_name]
 	if default == null:
@@ -100,10 +102,17 @@ func stat(stat_name: String, default: Variant = null) -> Variant:
 func set_tower_level(new_lvl: int, new_path: int = path) -> void:
 	lvl = new_lvl
 	path = new_path if new_lvl > data().levels.size() else -1
-	tower_range = stat("atk_range")
+	stats = GameC.research_stats(tower_type, lvl, path)
 	atk_cooldown = stat("atk_cooldown")
-	collision_shape.shape.radius = tower_range
+	_apply_range()
 	sprite.frame = data().sprite_frame(lvl, path)
+
+## Range from stats, plus Forge while warm.
+func _apply_range() -> void:
+	tower_range = stat("atk_range")
+	if is_warm and GameState.owns_research(&"forge"):
+		tower_range *= FORGE_RANGE
+	collision_shape.shape.radius = tower_range
 
 ## Buys the next level. At the branch point `chosen_path` picks the path, which may also switch
 ## the target mode. The caller handles the gold.
@@ -221,9 +230,11 @@ func set_warm(duration: float) -> void:
 	modulate = Color.WHITE
 	cooldown_indicator.tint_progress = COOLDOWN_COLOR_WARM
 	warm_timer.start(duration)
+	_apply_range()
 
 func _clear_status_effect() -> void:
 	is_iced = false
 	is_warm = false
 	modulate = Color.WHITE
 	cooldown_indicator.tint_progress = COOLDOWN_COLOR_NORMAL
+	_apply_range()

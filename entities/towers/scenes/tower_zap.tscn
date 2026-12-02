@@ -18,7 +18,7 @@ script = ExtResource("1_0o4b5")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_6ef54")
-hframes = 5
+hframes = 6
 frame = 2
 
 [node name="ClickboxCollision" type="CollisionShape2D" parent="."]

@@ -3,7 +3,7 @@ extends Resource
 ## One tower type: its cost, look, and stats per level. Saved as data/towers/<name>.tres.
 ##
 ## To add a tower: add a GameC.TowerType, a .tres in data/towers/ with that type, and the
-## tower's scene. The HUD and the unlock menu pick it up.
+## tower's scene. The HUD picks it up; research decides when it's unlocked (see GameC).
 ##
 ## Levels: `levels` are shared. A tower with `paths` then continues on one of its two paths,
 ## chosen when upgrading past the last shared level. Both paths must have the same number of
@@ -18,8 +18,6 @@ extends Resource
 @export var sprite: Texture2D
 @export var hotkey: Key
 @export var cost: int
-## RP to unlock in the tower unlock menu. 0 means it's available from the start.
-@export var unlock_rp_cost: int
 ## Shared levels, level 1 first. Each level lists the tower's full stats at that level.
 @export var levels: Array[TowerLevel] = []
 ## Two upgrade paths after the shared levels, or none.
