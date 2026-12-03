@@ -24,7 +24,15 @@ Plays levels with scripted strategies (all-Volley, all-Sniper, each tower path, 
 <path to Godot>_console.exe --headless --path . --fixed-fps 60 res://tests/balance_bot.tscn -- --runs=2 --research=none --out=report.md
 ```
 
-Options: `--levels=1,2`, `--strategies=volley,sniper` (or `all`), `--runs=N`, `--speed=N`, `--research=none|all`, `--out=<file>`. Strategies are listed at the top of `tests/balance_bot.gd`.
+Options: `--levels=1,2`, `--strategies=volley,sniper` (or `all`), `--runs=N`, `--speed=N`, `--research=none|all` or a list of research to own, e.g. `--research=fireball,castle_health=4`, `--start-gold=N`, `--policy=value|order`, `--log` (print every purchase), `--out=<file>`. Strategies and how the bot spends gold are described at the top of `tests/balance_bot.gd`: by default it buys whatever adds the most estimated damage per gold, and saves only when the next wave will pay for something better.
+
+# Tower damage check
+
+Measures each tower path's damage per second at levels 3 and 4 (or `--levels=1,2,3,4`) in the real game, against one tank and against a line of 10 slimes, at a few distances. Takes a few seconds; use it alongside the balance bot.
+
+```
+<path to Godot>_console.exe --headless --path . --fixed-fps 60 res://tests/tower_dps.tscn -- --towers=archer --distances=30,60,90
+```
 
 # Tools
 

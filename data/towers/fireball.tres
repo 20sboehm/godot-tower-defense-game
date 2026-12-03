@@ -11,46 +11,46 @@ script = ExtResource("1_0xo33")
 upgrade_desc = "Base stats"
 stats = {
 "atk_cooldown": 2.5,
-"atk_range": 60,
+"atk_range": 75,
 "blast_radius": 35,
-"damage": 10
+"damage": 15
 }
 
 [sub_resource type="Resource" id="Resource_pr1h6"]
 script = ExtResource("1_0xo33")
-upgrade_cost = 400
+upgrade_cost = 250
 upgrade_desc = "Hotter flames"
 stats = {
-"atk_cooldown": 2.2,
-"atk_range": 65,
+"atk_cooldown": 2.5,
+"atk_range": 85,
 "blast_radius": 35,
-"damage": 20
+"damage": 25
 }
 
 [sub_resource type="Resource" id="Resource_2a51o"]
 script = ExtResource("1_0xo33")
-upgrade_cost = 500
+upgrade_cost = 300
 upgrade_desc = "Wildfire"
 stats = {
-"atk_cooldown": 2.0,
-"atk_range": 65,
+"atk_cooldown": 2.5,
+"atk_range": 90,
 "blast_radius": 35,
 "burn_dps": 20,
-"damage": 20,
+"damage": 30,
 "fire_patch_time": 3.0
 }
 sprite_frame = 2
 
 [sub_resource type="Resource" id="Resource_ho6b8"]
 script = ExtResource("1_0xo33")
-upgrade_cost = 700
+upgrade_cost = 500
 upgrade_desc = "Firestorm"
 stats = {
 "atk_cooldown": 1.7,
-"atk_range": 70,
+"atk_range": 95,
 "blast_radius": 40,
 "burn_dps": 40,
-"damage": 30,
+"damage": 40,
 "fire_patch_time": 4.0
 }
 sprite_frame = 3
@@ -63,11 +63,11 @@ levels = Array[ExtResource("1_0xo33")]([SubResource("Resource_2a51o"), SubResour
 
 [sub_resource type="Resource" id="Resource_2ddsb"]
 script = ExtResource("1_0xo33")
-upgrade_cost = 500
+upgrade_cost = 300
 upgrade_desc = "Meteor"
 stats = {
 "atk_cooldown": 3.0,
-"atk_range": 80,
+"atk_range": 100,
 "blast_radius": 55,
 "damage": 40,
 "slow_time": 1.0
@@ -76,11 +76,11 @@ sprite_frame = 4
 
 [sub_resource type="Resource" id="Resource_0m0d7"]
 script = ExtResource("1_0xo33")
-upgrade_cost = 700
+upgrade_cost = 500
 upgrade_desc = "Cataclysm"
 stats = {
 "atk_cooldown": 3.0,
-"atk_range": 90,
+"atk_range": 110,
 "blast_radius": 70,
 "damage": 70,
 "slow_time": 1.5
@@ -101,6 +101,6 @@ description = "Shoots fireballs that hurt every slime in the blast. Upgrades lea
 scene = ExtResource("2_hm41s")
 sprite = ExtResource("4_ol8hb")
 hotkey = 70
-cost = 500
+cost = 300
 levels = Array[ExtResource("1_0xo33")]([SubResource("Resource_ol8hb"), SubResource("Resource_pr1h6")])
 paths = Array[ExtResource("2_a5nra")]([SubResource("Resource_xghs3"), SubResource("Resource_bmqbn")])

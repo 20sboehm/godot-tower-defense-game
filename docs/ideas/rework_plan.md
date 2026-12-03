@@ -80,12 +80,13 @@ Save conversion moved to the economy step: it's only needed once RP changes scal
 
 **Done (v0.2.8; sprites v0.2.16).** Levels 1–2 are shared. At level 3 you choose path A or B, and
 each path has two levels (3 and 4). Choosing one locks the other until you sell the tower. Both
-paths cost the same at each level. The numbers live in `data/towers/*.tres` (`TowerDef.paths`)
+paths cost the same at level 3 (the path choice); level 4 can differ. The numbers live in `data/towers/*.tres` (`TowerDef.paths`)
 and are first guesses to tune in play.
 
-In the tower panel at level 2, the two path buttons pick a path (hovering one describes it and
-previews its stats; worse stats show in orange), then Upgrade buys it. Sniper and Focus switch
-the tower to the Strongest target mode when picked.
+At level 2, Upgrade opens a pop-up with a card per path: its sprite, description and the stats
+it changes (better in green, worse in orange), and a Choose button that buys it (v0.2.26; before
+that, two path buttons in the tower panel). Sniper and Focus switch the tower to the Strongest
+target mode when picked.
 
 **Path sprites: done (v0.2.16).** `tools/art/tower_sheet.py` draws six frames per path tower
 (levels 1-2, path A 3-4, path B 3-4). Sniper is a slender slate-roofed tower, Volley the red-roofed
@@ -107,8 +108,8 @@ Inferno makes healers a counterplay question instead of a damage race.
 
 | Tower (cost) | Shared levels | Path A, levels 3 / 4 | Path B, levels 3 / 4 |
 |---|---|---|---|
-| Archer (200) | 2 Better bows (100g): dmg 12, range 100, 0.83/s | **Sniper** (200g / 300g): fast arrows that steer onto the target and pass through other slimes (nothing blocks them, they can't miss), with a pixel trail, dmg 30 → 40, range 160 → 180, 0.5/s, armor pierce 5 → 10; level 4 adds a power shot (×3 damage every 3rd shot) | **Volley** (200g / 300g): 3 arrows, dmg 8 → 10, 1/s → 1.43/s, pierce 1 → 2 |
-| Fireball (500) | 2 Hotter flames (400g): dmg 20, range 65, 0.45/s | **Inferno** (500g / 700g): burn 20 → 40/s for 2s, fire patch 3 → 4s, 0.5 → 0.59/s | **Meteor** (500g / 700g): dmg 40 → 70, blast 55 → 70 (was 35), slows slimes 50% for 1 → 1.5s (was knockback until v0.2.18), 0.33/s |
+| Archer (200) | 2 Better bows (100g): dmg 12, range 100, 0.77/s (level 1: 0.67/s) | **Sniper** (200g / 300g): fast arrows that steer onto the target and pass through other slimes (nothing blocks them, they can't miss), with a pixel trail, dmg 50 → 60, range 160 → 180, 0.5/s, armor pierce 5 → 10; level 4 adds a power shot (×3 damage every 3rd shot) | **Volley** (200g / 300g): narrow fan of 3 arrows, dmg 7, 1/s, pierce 1 → 2, range 100 (Sniper reaches 160 → 180) |
+| Fireball (300; level 1: dmg 15, range 75, 0.4/s) | 2 Hotter flames (250g): dmg 25, range 85, 0.4/s | **Inferno** (300g / 500g): dmg 30 → 40, burn 20 → 40/s for 2s, fire patch 3 → 4s, range 90 → 95, 0.4 → 0.59/s | **Meteor** (300g / 500g): dmg 40 → 70, blast 55 → 70 (was 35), slows slimes 50% for 1 → 1.5s (was knockback until v0.2.18), range 100 → 110, 0.33/s |
 | Zap (350) | 2 Capacitors (250g): chain 4, 0.33/s | **Storm** (450g / 600g): chain 7 → 10, chain reach 160 → 200 (was 120), dmg 15 | **Overcharge** (450g / 600g): stun 1.0 → 1.5s, stunned slimes take +50% → +100% damage, dmg 20 → 25 |
 | Beam (1100) | 2 Focusing lens (650g): range 80, 5/s | **Focus** (1000g / 1400g): dmg 15 → 20, +10 → +20 per second held, up to +20 → +40 | **Prism** (1000g / 1400g): 2 → 3 beams on different slimes, dmg 10 → 15 |
 
@@ -179,8 +180,8 @@ Target: about **2,700 gold** for a level 1 clear (start + kills + wave clears) i
 - **Selling refunds 50%** (v0.2.18); the Salvage research raises it to 80%. (A same-wave full
   refund was dropped: it let you place a tower near the spawn early and move it later for free.)
 
-**Still to do:** the kill gold and wave clear numbers above. Today a wave clear pays a flat 100
-(`GameC.WAVE_CLEAR_GOLD`).
+**Still to do:** the kill gold numbers above. A wave clear pays a flat 80 since v0.2.25 (was 100;
+`GameC.WAVE_CLEAR_GOLD`).
 
 ### Wave timing (v0.2.18)
 
@@ -219,10 +220,10 @@ The starter tree (41 upgrades):
 |---|---|
 | Archer (starts unlocked) | Archer range +10% (x3); Sniper: Headhunter (power shot every 2nd), ★ Deadeye (power shots x4); Volley: Fuller quiver (+1 arrow), ★ Barbed arrows (+1 pierce) |
 | Fireball | Unlock; Blast size +10% (x3); Inferno: Long burn (+2s patches), ★ Scorch (burning slimes take +20%); Meteor: Crater (+1s slow), ★ Aftershock (half-damage second blast) |
-| Zap | Unlock; Stun length +0.1s (x3); Storm: Wide arcs (+40 reach), ★ Thunderhead (+3 jumps); Overcharge: Lingering weakness (+1s), ★ Paralysis (+50% weakness) |
-| Beam | Unlock; Beam damage +10% (x3); Focus: Retained heat, ★ Meltdown (+40 max heat); Prism: Fourth facet (+1 beam), ★ Refraction (+20% each beam) |
-| Oven | Unlock; Heat reach +10% (x3); Forge (warmed towers +10% range); Bellows (heat waves 20% more often) |
-| Castle (starts owned) | Arrow damage, Fire rate, Castle health (x4 each); Arrows (x2), Range (x3), Masonry (+1 HP per wave); Burning arrows; ★ Second Wind |
+| Zap (needs Fireball, v0.2.26) | Unlock; Stun length +0.1s (x3); Storm: Wide arcs (+40 reach), ★ Thunderhead (+3 jumps); Overcharge: Lingering weakness (+1s), ★ Paralysis (+50% weakness) |
+| Beam (needs Zap) | Unlock; Beam damage +10% (x3); Focus: Retained heat, ★ Meltdown (+40 max heat); Prism: Fourth facet (+1 beam), ★ Refraction (+20% each beam) |
+| Oven (needs Beam) | Unlock; Heat reach +10% (x3); Forge (warmed towers +10% range); Bellows (heat waves 20% more often) |
+| Castle (Castle arrows cost 2 RP since v0.2.26; before that the castle shot from the start) | Arrow damage, Fire rate, Castle health (x4 each); Arrows (x2), Range (x3), Masonry (+1 HP per wave); Burning arrows; ★ Second Wind |
 | General | Scout (next 2 waves); Interest (5% of unspent gold, up to 100); Salvage (80% sell refund); Head start (+100 gold, x2) |
 
 Upgrades that change tower stats are pure data (`tower`, `path`, `stat`, add/mult per level).
@@ -260,6 +261,88 @@ Takeaways for the balance pass: Volley needs a nerf (pierce and fan together), S
 cope with swarms or have waves that reward it, the early waves are too tight on gold while later
 gold is too loose, and level 2's opening needs to be survivable without research.
 
+**Volley rework (v0.2.21):** Volley keeps its narrow 12° fan and pierce but drops to range 70,
+and level 4 costs 450. Damage per second at 60px (`tests/tower_dps.tscn`): Volley 22 → 34 vs
+one tank, 22 → 101 vs 10 slimes; Sniper 12 → 24 either way. Level 1 bot, 3 runs each: with
+normal gold every Archer strategy still dies on wave 6 (the gold wall). With 1,000 starting gold,
+all-Volley loses on wave 12, all-Sniper on waves 6-7, and the Volley/Sniper mix wins all three.
+The rule we keep: a mix of the two paths must beat either one alone.
+
+**v0.2.22:** Volley level 4 keeps 3 arrows (pierce 2 does the work). At 60px it does 34 vs one
+tank and 67 vs 10 slimes. With 1,000 starting gold all-Volley now loses on wave 8, the mix on
+wave 7 and all-Sniper on wave 6, so the mix no longer beats Volley alone.
+
+**v0.2.23:** Volley level 4 back to 300 gold, cooldown 0.8s, 7 damage at levels 3-4; Sniper 40 /
+50 damage. Measured over 30s at 60px: Sniper 19 → 37 either way; Volley 20 → 26 vs one tank,
+20 → 52 vs 10 slimes. Level 1 bot, 3 runs: normal gold, everything dies on waves 6-7. With
+1,000 starting gold, all-Volley dies on wave 8, the mix on waves 7-8, all-Sniper on waves 6-7,
+level-2-only on wave 7. The towers now sit where we want them against each other, but no build
+survives waves 6-8 (60 blue slimes, then tanks with 30-slime escorts) against a 20 HP castle,
+and the bot dies holding 400-600 unspent gold. Next: rework level 1's waves and gold rather than
+tune the towers further.
+
+**v0.2.24 (after play-testing):** Volley keeps range 100 at levels 3-4 instead of 70. Level 1
+bot, 3 runs: normal gold, everything still dies on waves 6-7. With 1,000 starting gold the mix
+wins 2 of 3 (castle 3 and 20 of 20 HP; the third run dies on wave 11), all-Volley dies on wave 12
+every run, all-Sniper on waves 6-7, level-2-only on wave 7. The mix beats both paths alone again.
+
+### Level 1 rework (v0.2.25)
+
+Goal: a first try with Archers only fails (late, so it pays RP), the player unlocks Fireball
+(3 RP), and then a good setup wins.
+
+- **Waves:** 8 instead of 12, no boss, ramping smoothly: 6 green; 10 green; 6 green + 4 blue;
+  10 blue; 16 blue; 15 green + 12 blue + 2 tanks; 28 blue + 1 healer + 3 tanks; 7 tanks + 22 blue
+  + 1 healer. Slime HP per wave: 60, 100, 180, 300, 480, 910, 1510, 2130 (was up to 6,000).
+- **Gold:** wave clear 100 → 80. Kill gold unchanged.
+- **Archer:** level 1 fires every 1.5s (was 1.4), level 2 every 1.3s (was 1.2); Volley level 4
+  every 1.0s (was 0.8).
+- **Fireball** (it was too expensive and too short-ranged to rescue level 1): build 500 → 300,
+  upgrades 400/500/700 → 250/300/500; level 1 15 damage every 2.0s (was 10 every 2.5s), level 2
+  30 damage (one-shots blue slimes); Inferno 30 → 40 damage; ranges 60-90 → 75-110. Fireball's
+  short range was the hidden problem: a blue slime walked through its reach in about 2.6s, so
+  it got only a shot or two at each group, which a standing-target damage check doesn't show.
+- **Saves:** a saved best wave is capped at the level's wave count (old saves had 12 on level 1).
+
+Level 1 bot (3 runs, or 2 where noted):
+
+| Setup | Result |
+|---|---|
+| Archers only, no research (all four Archer strategies) | all lose on wave 7, earning 12 RP |
+| Two level-2 Archers + Fireball, only the Fireball unlock | 6 of 6 win, castle 2-7 of 20 |
+| One level-2 Archer, then rush Fireball | 2 of 6 win |
+| 12 RP: Fireball + head start 2 + castle health 4 + castle damage 3 (2 runs) | all win, no castle damage |
+| 12 RP on castle upgrades only, Archers only (2 runs) | all win, castle 2-36 of 60 |
+
+The bot's Fireball strategies now open with level-2 Archers, and it places each tower by its own
+range. Open question: castle research is cheap (1 RP per level; 4 RP takes the castle from 20 to
+60 HP), so it can carry level 1 without Fireball.
+
+**v0.2.26:** castle arrows now need research (Castle arrows, 2 RP; every other castle upgrade
+builds on it), towers unlock in order (Zap needs Fireball, Beam needs Zap, Oven needs Beam),
+Sniper does 50 / 60 damage, green slimes have a health bar, and the path choice is a pop-up.
+Without the free castle arrows, level 1 got harder (bot, 2 runs each): with no research every
+strategy, Fireball builds included, loses on waves 5-6 (8 RP). Fireball plus Castle arrows
+(5 RP) wins every Fireball run (castle 4-9 of 20); Fireball alone no longer does.
+
+**v0.2.27:** Fireball fires every 2.5s at levels 1-2 and Inferno level 3 (was 2.0s), and level 2
+does 25 damage (was 30), so blue slimes take two hits and Volley has cleanup to do. Every
+multi-level research upgrade shows its numbers (now, next and every level) in the research
+details and tooltip (`ResearchNode.number_format`); vague castle descriptions now give
+per-level amounts. Level 1 bot, 3 runs: Fireball + Castle arrows only (5 RP) now loses on waves
+6-7. A realistic second try with 8 RP (Fireball, Castle arrows, castle health x2, arrow damage
+x1): two level-2 Archers + Fireball win 5 of 6 (castle 7-14 of 40), Archers alone lose on wave
+7. The bot's Volley + Fireball builds lose on wave 7 with only 2 towers up, because it saves for
+upgrades rather than building, so it doesn't yet say whether the combo works.
+
+**Smarter bot (after v0.2.27):** the bot now buys by value: every option (the strategy's next
+tower, or any upgrade) gets an estimated damage per second per gold, new towers get a bonus that
+shrinks as it owns more (x2 with one tower, x1 with four), and it saves only when the next wave
+pays for the best option and the castle wasn't hit. `--policy=order` keeps the old behaviour,
+`--log` prints every purchase. Level 1 with the 8 RP second try, 3 runs each: Fireball builds
+win 9 of 12 (old policy: 2 of 12), including Volley + Meteor 3 of 3; Archers alone still lose on
+waves 7-8 either way.
+
 ## Order of work
 
 1. ~~Commit spruce-up and branch off to `rework`.~~ Done.
@@ -267,7 +350,7 @@ gold is too loose, and level 2's opening needs to be survivable without research
 3. ~~Paths for Archer, Fireball, Zap and Beam.~~ Done (v0.2.8, sprites v0.2.16).
 4. ~~Castle arrow.~~ Done (v0.2.17), with research-only upgrades.
 5. Economy, RP and research tree. ~~RP from progress, research tree, save conversion, 50% sell
-   refund, wave timer~~ done (v0.2.18). Still to do: the gold numbers (kill gold, wave clear).
+   refund, wave timer~~ done (v0.2.18). Level 1 reworked (v0.2.25). Still to do: kill gold, level 2.
 6. Splitter and the armored/bubble pair.
 7. Tar Pot.
 8. Redo the waves for both levels.

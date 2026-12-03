@@ -20,7 +20,9 @@ change you hand back, not once per file.
   `<godot>_console.exe --headless --path . --fixed-fps 60 res://tests/smoke_test.tscn`
 - Balance bot (plays levels with scripted strategies, fast; use it before and after balance
   changes): `<godot>_console.exe --headless --path . --fixed-fps 60 res://tests/balance_bot.tscn
-  -- [--levels=1,2] [--strategies=all] [--runs=2] [--research=none|all] [--out=report.md]`.
+  -- [--levels=1,2] [--strategies=all] [--runs=2] [--research=none|all|fireball,castle_health=4] [--start-gold=N] [--policy=value|order] [--log] [--out=report.md]`.
+- Tower damage check (each path's damage per second vs one tank and vs 10 slimes):
+  `<godot>_console.exe --headless --path . --fixed-fps 60 res://tests/tower_dps.tscn -- [--towers=archer] [--levels=1,2,3,4] [--distances=30,60,90]`.
 - Screenshots for checking UI/art by eye (run without `--headless`):
   `res://tests/screenshots.tscn -- --out=<folder>` and
   `res://tests/art_preview.tscn -- --out=<file> [--showcase] [--level=N] [--zoom=3]`.

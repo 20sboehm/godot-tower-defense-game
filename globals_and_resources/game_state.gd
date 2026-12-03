@@ -214,6 +214,9 @@ func apply_save_data(data: Dictionary) -> void:
 			research_levels[id] = int(data["research_levels"][id])
 		for key: String in data.get("best_waves", {}):
 			best_waves[key] = int(data["best_waves"][key])
+			# A level can lose waves in an update; never count more waves than it has.
+			if key.is_valid_int() and int(key) >= 1 and int(key) <= GameC.level_count():
+				best_waves[key] = mini(best_waves[key], GameC.level(int(key)).wave_count())
 		for key: String in data.get("stars", {}):
 			stars[key] = int(data["stars"][key])
 		return

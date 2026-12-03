@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ResearchColumn" format=3]
 
 [ext_resource type="Script" path="res://data/research_node.gd" id="1_3ht0s"]
+
 [ext_resource type="Script" path="res://data/research_column.gd" id="2_j5cts"]
 
 [sub_resource type="Resource" id="Resource_n2741"]
@@ -9,18 +10,20 @@ id = &"oven"
 label = "Oven"
 description = "Unlock the Oven."
 costs = Array[int]([2])
+requires = Array[StringName]([&"beam"])
 
 [sub_resource type="Resource" id="Resource_o1pb4"]
 script = ExtResource("1_3ht0s")
 id = &"heat_reach"
 label = "Heat reach"
-description = "+10% heat wave radius, per level."
+description = "Oven heat waves reach 10% further per level."
 row = 2
 costs = Array[int]([1, 1, 2])
 requires = Array[StringName]([&"oven"])
 tower = 5
 stat = "atk_range"
 mult_per_level = 0.1
+number_format = "+%s%% heat wave radius"
 
 [sub_resource type="Resource" id="Resource_t08nw"]
 script = ExtResource("1_3ht0s")

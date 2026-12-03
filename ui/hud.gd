@@ -1,6 +1,6 @@
 extends Control
 ## In-level UI: gold, tower build buttons, game speed, wave info, the selected tower's
-## upgrades, and the pause/win/loss panels.
+## upgrades (with the path pop-up, PathChoice), and the pause/win/loss panels.
 
 const TOWER_BUTTON_SPACING: float = 96
 const SPEED_KEYS: Dictionary = {
@@ -14,7 +14,6 @@ const MUTED_COLOR: Color = Color("#a9a6ba") # stat names, next-upgrade line
 const TOWER_ICON_SCALE: int = 2 # build buttons
 const PANEL_ICON_SCALE: int = 3 # tower info panel: same pixel size as the map
 const PANEL_BOTTOM_MARGIN: float = 14 # below the tower panel's last row of buttons
-const BRANCH_TEXT_HEIGHT: float = 76 # two lines, so path descriptions don't resize the panel
 const TARGET_MODE_HELP: Dictionary = {
 	Tower.TargetMode.FIRST: "the slime furthest along the path",
 	Tower.TargetMode.LAST: "the slime least far along the path",
@@ -50,10 +49,10 @@ var game_speed: int = 1 # Remembered while paused (time scale is 0 then).
 var tower_buttons: Dictionary = {} # GameC.TowerType -> Button
 var shown_tower: Array = [] # [tower instance id, level, path] the info panel was last built for
 var stat_rows: Array[Dictionary] = [] # {key, label, now} per stat row in the tower panel
-## At a tower's branch point: the path picked with the path buttons (bought with Upgrade), or -1.
-var chosen_path: int = -1
-## What the stat rows are previewing: -2 nothing, -1 the Upgrade button, 0/1 a path button.
+## What the stat rows are previewing: -2 nothing, -1 the Upgrade button.
 var previewing: int = -2
+## Opens when Upgrade is pressed at a tower's branch point.
+var path_choice: PathChoice
 
 ## Left side
 @onready var gold_label: Label = %GoldLabel
@@ -90,8 +89,6 @@ var previewing: int = -2
 @onready var next_upgrade_label: Label = %NextUpgrade
 @onready var target_row: HBoxContainer = %TargetRow
 @onready var target_button: Button = %TargetButton
-@onready var path_row: HBoxContainer = %PathRow
-@onready var path_buttons: Array[Button] = [%PathAButton, %PathBButton]
 @onready var panel_content: VBoxContainer = %Content
 
 @onready var fps_label: Label = %FPSLabel
@@ -113,10 +110,9 @@ func _ready() -> void:
 	UiIcons.set_key_badge(unpause_button, "Esc")
 	upgrade_button.mouse_entered.connect(set_previewing.bind(-1))
 	upgrade_button.mouse_exited.connect(set_previewing.bind(-2))
-	for i in path_buttons.size():
-		path_buttons[i].mouse_entered.connect(set_previewing.bind(i))
-		path_buttons[i].mouse_exited.connect(set_previewing.bind(-2))
-		path_buttons[i].toggled.connect(_on_path_toggled.bind(i))
+	path_choice = PathChoice.new(self)
+	path_choice.name = "PathChoice"
+	add_child(path_choice)
 
 	win_panel.visible = false
 	loss_panel.visible = false
@@ -151,6 +147,10 @@ func create_tower_buttons() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("escape"): # HUD receives this before the game manager
+		if path_choice.visible:
+			path_choice.close()
+			get_viewport().set_input_as_handled()
+			return
 		if LevelState.tower_selection == null and not LevelState.is_building:
 			set_paused(not LevelState.paused)
 			get_viewport().set_input_as_handled()
@@ -281,24 +281,15 @@ func update_upgrade_panel() -> void:
 	# The sprite, level and stats only change when another tower is picked or this one levels up.
 	var key: Array = [tower.get_instance_id(), tower.lvl, tower.path]
 	if shown_tower != key:
-		if shown_tower.is_empty() or shown_tower[0] != key[0]:
-			chosen_path = -1 # A new tower starts with no path picked.
 		shown_tower = key
 		build_tower_details(tower)
-
-	var branching: bool = tower.needs_path_choice()
-	path_row.visible = branching
-	if branching:
-		for i in path_buttons.size():
-			path_buttons[i].set_pressed_no_signal(chosen_path == i)
-		update_branch_text(tower)
 
 	upgrade_button.get_node("KeyBadge").visible = not tower.is_max_level()
 	if tower.is_max_level():
 		upgrade_button.disabled = true
 		upgrade_button.text = "Max\nLevel"
 	else:
-		upgrade_button.disabled = LevelState.gold < tower.get_upgrade_cost() or (branching and chosen_path < 0)
+		upgrade_button.disabled = LevelState.gold < tower.get_upgrade_cost()
 		upgrade_button.text = "Upgrade\n%dg" % tower.get_upgrade_cost()
 
 	sell_button.text = "Sell\n%dg" % tower.get_sell_value()
@@ -309,19 +300,20 @@ func update_upgrade_panel() -> void:
 		target_button.tooltip_text = "Attacks %s.\nClick or press T to change (Shift+T goes back)." \
 			% TARGET_MODE_HELP[tower.target_mode]
 
-	# The panel grows and shrinks with its rows (stats, path choice, target).
+	# The panel grows and shrinks with its rows (stats, target).
 	tower_info_panel.offset_bottom = tower_info_panel.offset_top + panel_content.offset_top \
 		+ panel_content.get_combined_minimum_size().y + PANEL_BOTTOM_MARGIN
 
-## Upgrades the selected tower, with the picked path at a branch point.
+## Upgrades the selected tower. At its branch point this opens the path pop-up instead.
 func upgrade_selected_tower() -> void:
 	var tower: Tower = LevelState.tower_selection
-	if tower == null:
+	if tower == null or path_choice.visible or tower.is_max_level():
 		return
-	var path: int = chosen_path if tower.needs_path_choice() else -1
-	if tower.needs_path_choice() and path < 0:
+	if tower.needs_path_choice():
+		if LevelState.gold >= tower.get_upgrade_cost() and not LevelState.is_level_over():
+			path_choice.open(tower)
 		return
-	SignalBus.upgrade_tower.emit(path)
+	SignalBus.upgrade_tower.emit(-1)
 
 ## Changes the selected tower's target mode; `step` is 1 for the next mode, -1 for the previous.
 func cycle_target_mode(step: int) -> void:
@@ -329,24 +321,8 @@ func cycle_target_mode(step: int) -> void:
 	if tower != null and tower.uses_targeting and not LevelState.is_level_over():
 		tower.cycle_target_mode(step)
 
-func _on_path_toggled(on: bool, index: int) -> void:
-	if on:
-		chosen_path = index
-	elif chosen_path == index:
-		chosen_path = -1
-	refresh_preview()
-
-## At a branch point the text above the path buttons describes the hovered (or picked) path.
-func update_branch_text(tower: Tower) -> void:
-	var shown: int = previewing if previewing >= 0 else chosen_path
-	if shown >= 0:
-		var picked: TowerPath = tower.data().paths[shown]
-		next_upgrade_label.text = "%s: %s" % [picked.name, picked.description]
-	else:
-		next_upgrade_label.text = "Choose a path, then Upgrade."
-
 ## Fills the tower panel: sprite at its current level, "Level x / max" with pips, each stat the
-## tower has, and what the next upgrade does. Hovering Upgrade or a path previews new values.
+## tower has, and what the next upgrade does. Hovering Upgrade previews new values.
 func build_tower_details(tower: Tower) -> void:
 	var data: TowerDef = tower.data()
 	var max_lvl: int = data.max_level()
@@ -372,16 +348,10 @@ func build_tower_details(tower: Tower) -> void:
 		if stat[0] in now:
 			stats_box.add_child(stat_row(stat[0], stat[1], now[stat[0]]))
 
-	for i in path_buttons.size():
-		if data.has_paths():
-			path_buttons[i].text = data.paths[i].name
-			path_buttons[i].tooltip_text = data.paths[i].description
-
-	next_upgrade_label.custom_minimum_size.y = BRANCH_TEXT_HEIGHT if tower.needs_path_choice() else 0.0
 	if tower.is_max_level():
 		next_upgrade_label.text = "Fully upgraded"
 	elif tower.needs_path_choice():
-		update_branch_text(tower)
+		next_upgrade_label.text = "Next: choose %s or %s" % [data.paths[0].name, data.paths[1].name]
 	else:
 		next_upgrade_label.text = "Next: " + data.level_data(tower.lvl + 1, tower.path).upgrade_desc
 	next_upgrade_label.add_theme_color_override("font_color", MUTED_COLOR)
@@ -422,19 +392,16 @@ func stat_row(key: String, stat_name: String, now_value: float) -> HBoxContainer
 	stat_rows.append({"key": key, "label": value_label, "now": now_value})
 	return row
 
-## `what`: -2 stop previewing, -1 the Upgrade button, 0/1 a path button.
+## `what`: -2 stop previewing, -1 the Upgrade button.
 func set_previewing(what: int) -> void:
 	previewing = what
 	refresh_preview()
-	var tower: Tower = LevelState.tower_selection
-	if tower != null and tower.needs_path_choice():
-		update_branch_text(tower)
 
 ## Kept for the screenshot test: previews the next upgrade as if Upgrade were hovered.
 func show_upgrade_preview(on: bool) -> void:
 	set_previewing(-1 if on else -2)
 
-## While Upgrade or a path button is hovered, stats that upgrade changes show "now -> after",
+## While Upgrade is hovered, stats that upgrade changes show "now -> after",
 ## green if better and orange if worse. Otherwise the panel only shows what the tower has now.
 func refresh_preview() -> void:
 	var next: Dictionary = preview_stats()
@@ -454,13 +421,7 @@ func refresh_preview() -> void:
 ## Stats after the previewed upgrade, or {} when nothing is previewed.
 func preview_stats() -> Dictionary:
 	var tower: Tower = LevelState.tower_selection
-	if previewing == -2 or tower == null or tower.is_max_level():
+	# At the branch point the path isn't known yet; the path pop-up shows each path's stats.
+	if previewing == -2 or tower == null or tower.is_max_level() or tower.needs_path_choice():
 		return {}
-	var path: int = tower.path
-	if tower.needs_path_choice():
-		path = previewing if previewing >= 0 else chosen_path
-		if path < 0:
-			return {}
-	elif previewing >= 0:
-		return {} # Path buttons only exist at the branch point.
-	return GameC.research_stats(tower.tower_type, tower.lvl + 1, path)
+	return GameC.research_stats(tower.tower_type, tower.lvl + 1, tower.path)

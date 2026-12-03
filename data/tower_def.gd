@@ -7,7 +7,8 @@ extends Resource
 ##
 ## Levels: `levels` are shared. A tower with `paths` then continues on one of its two paths,
 ## chosen when upgrading past the last shared level. Both paths must have the same number of
-## levels and the same cost at each level. `path` arguments below are the chosen path's index,
+## levels, and the same cost for their first level (the price shown before a path is picked);
+## later levels can cost different amounts. `path` arguments below are the chosen path's index,
 ## or -1 before one is chosen.
 
 @export var type: GameC.TowerType
@@ -44,7 +45,7 @@ func level_data(lvl: int, path: int) -> TowerLevel:
 func stats(lvl: int, path: int) -> Dictionary:
 	return level_data(lvl, path).stats
 
-## Gold to go from lvl - 1 to lvl. At the branch point both paths cost the same.
+## Gold to go from lvl - 1 to lvl. At the branch point (path -1) both paths cost the same.
 func upgrade_cost(lvl: int, path: int) -> int:
 	return level_data(lvl, maxi(path, 0) if lvl > levels.size() else path).upgrade_cost
 

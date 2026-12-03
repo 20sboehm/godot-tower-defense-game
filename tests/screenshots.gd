@@ -15,7 +15,7 @@ func _ready() -> void:
 	GameState.highest_level_cleared = 1
 	# A few research upgrades bought, so the research screen shows every state.
 	GameState.research_levels = {"fireball": 1, "zap": 1, "archer_range": 2, "headhunter": 1, "blast_size": 1,
-		"castle_damage": 2, "castle_fire_rate": 1, "scout": 1}
+		"castle": 1, "castle_damage": 2, "castle_fire_rate": 1, "scout": 1}
 	GameState.rp = 450
 	get_window().size = Vector2i(1920, 1080)
 	get_tree().current_scene = null
@@ -38,6 +38,9 @@ func _run() -> void:
 	await shot("res://ui/scenes/menu_command_center.tscn", "menu_command_center.png")
 	await shot("res://ui/scenes/menu_level_select.tscn", "menu_level_select.png")
 	await shot("res://ui/scenes/menu_research.tscn", "menu_research.png")
+	get_tree().current_scene.select(&"castle_damage") # Its details show the numbers per level
+	await wait(3)
+	save("menu_research_selected.png")
 	await shot("res://ui/scenes/menu_settings.tscn", "menu_settings.png")
 
 	# In a level: a few towers, a wave running, one tower selected.
@@ -94,13 +97,10 @@ func _run() -> void:
 				"" if state[1] < 0 else "_" + data.paths[state[1]].name.to_lower()]
 			save(name + ".png")
 			if tower.needs_path_choice():
-				hud_node.set_previewing(1)
-				await wait(1)
-				save(name + "_hover_path_b.png")
-				hud_node.set_previewing(-2)
-				hud_node.path_buttons[0].button_pressed = true
+				hud_node.upgrade_selected_tower()
 				await wait(2)
-				save(name + "_picked_path_a.png")
+				save(name + "_path_choice.png")
+				hud_node.path_choice.close()
 			elif state[0] == 1:
 				hud_node.show_upgrade_preview(true)
 				await wait(1)

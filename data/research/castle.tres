@@ -1,71 +1,78 @@
 [gd_resource type="Resource" script_class="ResearchColumn" format=3]
 
 [ext_resource type="Script" path="res://data/research_node.gd" id="1_3a870"]
+
 [ext_resource type="Script" path="res://data/research_column.gd" id="2_xnc1a"]
 
 [sub_resource type="Resource" id="Resource_snvhy"]
 script = ExtResource("1_3a870")
 id = &"castle"
-label = "Castle"
-description = "Your castle shoots the slimes closest to it."
+label = "Castle arrows"
+description = "Your castle shoots the slime closest to reaching it: 10 damage, 0.6 shots per second, range 90. The other castle upgrades build on this."
+costs = Array[int]([2])
 
 [sub_resource type="Resource" id="Resource_6t3ri"]
 script = ExtResource("1_3a870")
 id = &"castle_damage"
 label = "Arrow damage"
-description = "Castle arrows deal more damage."
+description = "Castle arrows deal +5, +5, +10, then +10 more damage."
 row = 2
 lanes = 3
 costs = Array[int]([1, 1, 1, 1])
 requires = Array[StringName]([&"castle"])
 values = Array[float]([10.0, 15.0, 20.0, 30.0, 40.0])
+number_format = "%s damage"
 
 [sub_resource type="Resource" id="Resource_3fgch"]
 script = ExtResource("1_3a870")
 id = &"castle_fire_rate"
 label = "Fire rate"
-description = "The castle shoots more often (shots per second)."
+description = "The castle shoots more often: +0.15, +0.15, +0.2, then +0.2 shots per second."
 row = 2
 lane = 1
 lanes = 3
 costs = Array[int]([1, 1, 1, 1])
 requires = Array[StringName]([&"castle"])
 values = Array[float]([0.6, 0.75, 0.9, 1.1, 1.3])
+number_format = "%s shots/s"
 
 [sub_resource type="Resource" id="Resource_ena8k"]
 script = ExtResource("1_3a870")
 id = &"castle_health"
 label = "Castle health"
-description = "The castle has more HP."
+description = "+10 castle HP per level."
 row = 2
 lane = 2
 lanes = 3
 costs = Array[int]([1, 1, 1, 1])
 requires = Array[StringName]([&"castle"])
 values = Array[float]([20.0, 30.0, 40.0, 50.0, 60.0])
+number_format = "%s HP"
 
 [sub_resource type="Resource" id="Resource_2fya0"]
 script = ExtResource("1_3a870")
 id = &"castle_arrows"
 label = "Arrows"
-description = "The castle shoots this many of the closest slimes at once, one arrow each."
+description = "The castle shoots 1 more of the closest slimes at once per level, one arrow each."
 row = 3
 lanes = 3
 costs = Array[int]([3, 3])
 requires = Array[StringName]([&"castle_damage"])
 values = Array[float]([1.0, 2.0, 3.0])
+number_format = "%s at once"
 
 [sub_resource type="Resource" id="Resource_fvqd1"]
 script = ExtResource("1_3a870")
 id = &"castle_range"
 label = "Range"
-description = "The castle reaches further."
+description = "The castle reaches 20 further per level."
 row = 3
 lane = 1
 lanes = 3
 costs = Array[int]([1, 1, 1])
 requires = Array[StringName]([&"castle_fire_rate"])
 values = Array[float]([90.0, 110.0, 130.0, 150.0])
+number_format = "%s range"
 
 [sub_resource type="Resource" id="Resource_qu1y7"]
 script = ExtResource("1_3a870")
@@ -82,7 +89,7 @@ requires = Array[StringName]([&"castle_health"])
 script = ExtResource("1_3a870")
 id = &"burning_arrows"
 label = "Burning arrows"
-description = "Castle arrows set slimes on fire, which also stops healing."
+description = "Castle arrows set slimes on fire: 10 damage per second for 2s. Burning slimes can't heal."
 row = 4
 lanes = 2
 costs = Array[int]([3])

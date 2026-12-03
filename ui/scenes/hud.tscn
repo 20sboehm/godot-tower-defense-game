@@ -383,29 +383,6 @@ layout_mode = 2
 text = "Next: Damage +1"
 autowrap_mode = 2
 
-[node name="PathRow" type="HBoxContainer" parent="RightSide/TowerInfoPanel/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 20
-
-[node name="PathAButton" type="Button" parent="RightSide/TowerInfoPanel/Content/PathRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-toggle_mode = true
-text = "Sniper"
-
-[node name="PathBButton" type="Button" parent="RightSide/TowerInfoPanel/Content/PathRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-toggle_mode = true
-text = "Volley"
-
 [node name="TargetRow" type="HBoxContainer" parent="RightSide/TowerInfoPanel/Content"]
 unique_name_in_owner = true
 layout_mode = 2

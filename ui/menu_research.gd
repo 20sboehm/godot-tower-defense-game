@@ -16,6 +16,7 @@ const GOLD: Color = Color("#f2cf5b")
 const TEXT: Color = Color("#f2ead7")
 const MUTED: Color = Color("#a9a6ba")
 const LOCKED_TEXT: Color = Color("#6d6c80")
+const NUMBERS: Color = Color("#8fd46a") # the upgrade's numbers in the details panel
 const PANEL_BG: Color = Color("#1b1a26")
 const RP_COLOR: Color = Color("#7ec0f8")
 const WARN: Color = Color("#e5896a")
@@ -42,6 +43,7 @@ var rp_label: Label
 var detail_title: Label
 var detail_meta: Label
 var detail_desc: Label
+var detail_numbers: Label ## What the upgrade does now and next, with every level's number
 var detail_msg: Label
 var buy_button: Button
 var reset_button: Button
@@ -110,16 +112,19 @@ func row_top(row: int) -> float:
 
 func _build_details() -> void:
 	var panel: Panel = Panel.new()
-	panel.position = Vector2(360, 760)
-	panel.size = Vector2(1200, 200)
+	panel.position = Vector2(360, 716)
+	panel.size = Vector2(1080, 344) # Clear of the Back and Reset buttons below
 	add_child(panel)
-	detail_title = _label("", Vector2(392, 776), Vector2(860, 44), 36, GOLD)
-	detail_meta = _label("", Vector2(392, 820), Vector2(860, 30), NODE_FONT_SIZE, MUTED)
-	detail_desc = _label("", Vector2(392, 852), Vector2(860, 80), 36, TEXT)
+	detail_title = _label("", Vector2(392, 730), Vector2(770, 44), 36, GOLD)
+	detail_meta = _label("", Vector2(392, 774), Vector2(770, 30), NODE_FONT_SIZE, MUTED)
+	detail_desc = _label("", Vector2(392, 806), Vector2(770, 88), 36, TEXT)
 	detail_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail_msg = _label("", Vector2(392, 928), Vector2(860, 26), NODE_FONT_SIZE, WARN)
+	detail_desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	detail_numbers = _label("", Vector2(392, 904), Vector2(770, 96), 36, NUMBERS)
+	detail_numbers.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	detail_msg = _label("", Vector2(392, 1010), Vector2(770, 30), NODE_FONT_SIZE, WARN)
 	buy_button = Button.new()
-	buy_button.position = Vector2(1300, 800)
+	buy_button.position = Vector2(1188, 828)
 	buy_button.size = Vector2(232, 120)
 	buy_button.focus_mode = Control.FOCUS_NONE
 	buy_button.pressed.connect(buy_selected)
@@ -197,8 +202,12 @@ func refresh() -> void:
 		var state: String = node_state(node)
 		_style(buttons[id], node, column.color, state, id == selected)
 		buttons[id].text = "%s\n%s" % [node.label, status_text(node, state)]
+		var effect: String = node.effect_text(GameState.research_level(id))
+		buttons[id].tooltip_text = node.description + ("\n" + effect if effect != "" else "")
 		for need in node.requires:
-			if buttons.has(need):
+			# Links only within a column; a need in another column (e.g. Zap needs Fireball) shows
+			# as the locked look and the "needs ..." line instead.
+			if buttons.has(need) and column_of[need] == column:
 				var from: Button = buttons[need]
 				var to: Button = buttons[id]
 				var owned: bool = GameState.owns_research(need)
@@ -244,6 +253,7 @@ func _refresh_details() -> void:
 		detail_title.text = "Pick an upgrade"
 		detail_meta.text = "Earn research points by clearing new waves and earning stars."
 		detail_desc.text = ""
+		detail_numbers.text = ""
 		buy_button.text = "Buy"
 		buy_button.disabled = true
 		return
@@ -262,6 +272,7 @@ func _refresh_details() -> void:
 	detail_title.text = node.label
 	detail_meta.text = "  -  ".join(parts)
 	detail_desc.text = node.description
+	detail_numbers.text = node.effect_text(lvl)
 	var done: bool = lvl >= node.max_level()
 	buy_button.text = ("Owned" if not node.starts_owned() else "Start") if done else "Buy\n%d RP" % node.cost_at(lvl)
 	buy_button.disabled = done

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ResearchColumn" format=3]
 
 [ext_resource type="Script" path="res://data/research_node.gd" id="1_lllw8"]
+
 [ext_resource type="Script" path="res://data/research_column.gd" id="2_dujky"]
 
 [sub_resource type="Resource" id="Resource_me4di"]
@@ -35,12 +36,13 @@ requires = Array[StringName]([&"scout"])
 script = ExtResource("1_lllw8")
 id = &"head_start"
 label = "Head start"
-description = "+100 starting gold, per level."
+description = "+100 starting gold per level."
 row = 3
 lanes = 2
 costs = Array[int]([1, 1])
 requires = Array[StringName]([&"interest"])
 values = Array[float]([0.0, 100.0, 200.0])
+number_format = "+%s gold"
 
 [resource]
 script = ExtResource("2_dujky")

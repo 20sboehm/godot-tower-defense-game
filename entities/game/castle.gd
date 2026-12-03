@@ -2,9 +2,9 @@ class_name Castle
 extends Area2D
 ## The player's base at the end of the path. Slimes that reach it deal damage.
 ##
-## The castle also shoots arrows at the slimes closest to reaching it (furthest along the
-## path). Everything about it comes from the Castle research column: health, arrow damage, fire
-## rate, range, arrow count, Burning arrows, Masonry (repair) and Second Wind.
+## With the Castle arrows research it also shoots the slimes closest to reaching it (furthest
+## along the path). Everything about it comes from the Castle research column: health, arrows,
+## arrow damage, fire rate, range, arrow count, Burning arrows, Masonry (repair) and Second Wind.
 
 const ARROW_ORIGIN: Vector2 = Vector2(0, -14) # The keep's window, relative to the castle
 const BURN_TIME: float = 2.0 # Burning arrows
@@ -13,6 +13,7 @@ var max_health: int
 var current_health: int
 var cooldown_progress: float = 0
 var second_wind_used: bool = false
+var has_arrows: bool = false ## Castle arrows research
 
 var targeter: Area2D
 var range_shape: CircleShape2D
@@ -21,6 +22,7 @@ var range_shape: CircleShape2D
 
 func _ready() -> void:
 	BarStyle.apply_health(health_bar, BarStyle.CASTLE_FILL)
+	has_arrows = GameState.owns_research(&"castle")
 	max_health = int(GameC.research_value(&"castle_health"))
 	current_health = max_health
 	health_bar.max_value = max_health
@@ -41,6 +43,8 @@ func _ready() -> void:
 	add_child(targeter)
 
 func _process(delta: float) -> void:
+	if not has_arrows:
+		return
 	cooldown_progress = minf(cooldown_progress + delta, 1.0 / fire_rate())
 	if cooldown_progress < 1.0 / fire_rate():
 		return

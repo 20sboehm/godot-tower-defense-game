@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ResearchColumn" format=3]
 
 [ext_resource type="Script" path="res://data/research_node.gd" id="1_whvqm"]
+
 [ext_resource type="Script" path="res://data/research_column.gd" id="2_yr81v"]
 
 [sub_resource type="Resource" id="Resource_gs61f"]
@@ -9,18 +10,20 @@ id = &"zap"
 label = "Zap"
 description = "Unlock the Zap tower."
 costs = Array[int]([3])
+requires = Array[StringName]([&"fireball"])
 
 [sub_resource type="Resource" id="Resource_yn6ak"]
 script = ExtResource("1_whvqm")
 id = &"stun_length"
 label = "Stun length"
-description = "+0.1s stun, per level."
+description = "Zap stuns last 0.1s longer per level."
 row = 2
 costs = Array[int]([1, 1, 2])
 requires = Array[StringName]([&"zap"])
 tower = 3
 stat = "stun_time"
 add_per_level = 0.1
+number_format = "+%ss stun"
 
 [sub_resource type="Resource" id="Resource_3ifop"]
 script = ExtResource("1_whvqm")

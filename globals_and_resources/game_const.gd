@@ -45,7 +45,7 @@ const RESEARCH_DIR: String = "res://data/research"
 
 ## Gold
 const START_GOLD: int = 250
-const WAVE_CLEAR_GOLD: int = 100
+const WAVE_CLEAR_GOLD: int = 80
 const SELL_REFUND: float = 0.5 ## Fraction of a tower's total cost refunded when it is sold
 const SALVAGE_REFUND: float = 0.8 ## ...with the Salvage research
 const INTEREST_RATE: float = 0.05 ## Interest research: share of unspent gold paid per wave clear
@@ -217,9 +217,11 @@ func _validate_data() -> void:
 		var b: TowerPath = def.paths[1]
 		_check(a.levels.size() > 0 and a.levels.size() == b.levels.size(),
 			"%s: both paths need the same number of levels" % path)
+		# The Upgrade button shows one price before a path is picked, so the first path level must
+		# cost the same on both paths. Later levels can differ.
+		_check(a.levels.is_empty() or b.levels.is_empty() or a.levels[0].upgrade_cost == b.levels[0].upgrade_cost,
+			"%s: both paths must cost the same at level %d (the path choice)" % [path, def.levels.size() + 1])
 		for i in mini(a.levels.size(), b.levels.size()):
-			_check(a.levels[i].upgrade_cost == b.levels[i].upgrade_cost,
-				"%s: both paths must cost the same at level %d" % [path, def.levels.size() + i + 1])
 			for p: TowerPath in [a, b]:
 				_check(not p.levels[i].stats.is_empty(), "%s path %s level %d has no stats" % [path, p.name, i + 1])
 
@@ -250,6 +252,9 @@ func _validate_research() -> void:
 				_check(need in _research, "%s requires %s, which doesn't exist" % [where, need])
 			if node.tower != TowerType.NONE:
 				_check(node.stat != "", "%s changes a tower but names no stat" % where)
+			if node.number_format != "":
+				_check(node.number_format.contains("%s") and (not node.values.is_empty() or node.stat != ""),
+					"%s: number_format needs a %%s and values or a stat to show" % where)
 			if not node.values.is_empty():
 				_check(node.values.size() == node.max_level() + 1,
 					"%s needs %d values (one without it, then one per level)" % [where, node.max_level() + 1])

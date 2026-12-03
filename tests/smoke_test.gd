@@ -102,6 +102,8 @@ func test_save_migration() -> void:
 	check(GameState.research_level(&"archer_range") == 2 and GameState.rp == 7 and GameState.best_wave(1) == 5
 		and GameState.level_stars(1) == 2 and GameState.is_tower_unlocked(GameC.TowerType.FIREBALL),
 		"v3 save round trip keeps research, RP, best waves and stars")
+	GameState.apply_save_data({"version": 3, "best_waves": {"1": 99}})
+	check(GameState.best_wave(1) == GameC.level(1).wave_count(), "a saved best wave is capped at the level's wave count")
 
 	GameState.apply_save_data(JSON.parse_string(JSON.stringify(saved)))
 
@@ -111,8 +113,14 @@ func test_research() -> void:
 	var saved: Dictionary = GameState.to_save_data()
 	GameState.research_levels = {}
 	GameState.rp = 20
-	check(GameState.research_level(&"archer") == 1 and GameState.research_level(&"castle") == 1,
-		"starting upgrades (Archer, Castle) are owned")
+	check(GameState.research_level(&"archer") == 1 and GameState.research_level(&"castle") == 0,
+		"the Archer is owned from the start, Castle arrows are not")
+	check(not GameState.buy_research(&"beam"), "towers unlock in order: Beam needs Zap first")
+	var health_text: String = GameC.research_node(&"castle_health").effect_text(1)
+	check(health_text == "Now: 30 HP     Next: 40 HP" + "\n" + "All levels: 20 -> 30 -> 40 -> 50 -> 60 HP",
+		"research shows its numbers per level (%s)" % health_text.replace("\n", " / "))
+	var range_text: String = GameC.research_node(&"archer_range").effect_text(0)
+	check(range_text == "Now: none     Next: +10% range", "stat research shows its bonus (%s)" % range_text)
 	check(not GameState.buy_research(&"headhunter"), "can't buy an upgrade before what it needs")
 	check(GameState.buy_research(&"archer_range") and GameState.rp == 19, "buying spends its RP")
 	GameState.buy_research(&"archer_range")
@@ -317,20 +325,32 @@ func test_paths() -> void:
 	check(archer.lvl == 2 and archer.needs_path_choice(), "level 2 is the branch point")
 	SignalBus.upgrade_tower.emit(-1)
 	check(archer.lvl == 2, "upgrading at the branch point needs a path")
-	check(hud.path_row.visible and hud.upgrade_button.disabled, "the panel asks for a path before Upgrade works")
-	hud.set_previewing(1)
-	check(hud.next_upgrade_label.text.begins_with("Volley"), "hovering a path describes it")
-	hud.set_previewing(-2)
-	hud.path_buttons[0].button_pressed = true
 	await wait_frames(1)
-	check(not hud.upgrade_button.disabled and hud.next_upgrade_label.text.begins_with("Sniper"),
-		"picking a path enables Upgrade and describes it")
-	var gold_before: int = LevelState.gold
+	check(not hud.upgrade_button.disabled and hud.next_upgrade_label.text == "Next: choose Sniper or Volley",
+		"at the branch point Upgrade works and names both paths")
 	hud.upgrade_selected_tower()
+	await wait_frames(1)
+	var popup: PathChoice = hud.path_choice
+	check(popup.visible and archer.lvl == 2, "Upgrade at the branch point opens the path pop-up")
+	check(popup.choose_buttons.size() == 2 and popup.choose_buttons[1].text.begins_with("Choose Volley"),
+		"the pop-up has a card per path")
+	var screen: Vector2 = hud.get_viewport_rect().size
+	check(Rect2(Vector2.ZERO, screen).encloses(popup.get_global_rect()), "the pop-up fits on screen (%s)" % popup.get_global_rect())
+	var esc: InputEventAction = InputEventAction.new()
+	esc.action = "escape"
+	esc.pressed = true
+	Input.parse_input_event(esc)
 	await wait_frames(2)
-	check(archer.lvl == 3 and archer.path == 0 and LevelState.gold == gold_before - 200, "Upgrade buys the picked path")
+	check(not popup.visible and LevelState.tower_selection == archer, "Esc closes the pop-up and keeps the tower selected")
+	hud.upgrade_selected_tower()
+	await wait_frames(1)
+	var gold_before: int = LevelState.gold
+	popup.choose(0)
+	await wait_frames(2)
+	check(archer.lvl == 3 and archer.path == 0 and LevelState.gold == gold_before - 200, "choosing a card buys that path")
+	check(not popup.visible, "the pop-up closes after choosing")
 	check(archer.target_mode == Tower.TargetMode.STRONGEST, "Sniper switches the target mode to Strongest")
-	check(hud.tower_type_label.text == "Sniper Archer" and not hud.path_row.visible, "the panel shows the chosen path")
+	check(hud.tower_type_label.text == "Sniper Archer", "the panel shows the chosen path")
 	check(archer.get_sell_value() == int((200 + 100 + 200) * GameC.SELL_REFUND), "sell value includes the path")
 
 	# The panel fits above the bottom of the screen in every tower state.
@@ -356,7 +376,7 @@ func test_paths() -> void:
 	var volley: Tower = add_tower(manager, GameC.TowerType.ARCHER, tank.get_hit_position() + Vector2(0, 40), 4, 1)
 	await wait_frames(3)
 	volley.try_attack()
-	check(arrows_of(volley).size() == 3, "Volley fires 3 arrows")
+	check(arrows_of(volley).size() == 3, "Volley level 4 fires 3 arrows")
 	volley.queue_free()
 
 	# Sniper: a green slime sits right between the tower and the tank it aims at.
@@ -382,7 +402,7 @@ func test_paths() -> void:
 				break
 		damages.append(before - tank.health)
 	tank.armor = 0
-	check(damages == [40, 40, 120], "Sniper arrows land through armor, with a power shot every 3rd shot %s" % [damages])
+	check(damages == [60, 60, 180], "Sniper arrows land through armor, with a power shot every 3rd shot %s" % [damages])
 	check(not blocker.is_dead and blocker.health == blocker.max_health, "Sniper arrows pass through slimes in the way")
 	check(trail_seen, "Sniper arrows leave a trail")
 	await wait_frames(20)
@@ -482,22 +502,18 @@ func test_fast_forward() -> void:
 ## The castle shoots the slimes closest to it, using the castle research upgrades.
 func test_castle_arrows() -> void:
 	print("Castle arrows")
-	var manager: Node = await start_level(1)
-	var castle: Castle = manager.find_child("Castle", true, false)
-	var end: float = manager.find_child("EnemyPath", true, false).curve.get_baked_length()
-	var slimes: Array[SlimeBase] = []
-	for i in 3:
-		slimes.append(spawn_slime(manager, GameC.EnemyType.GREEN_SLIME, end - 40 - 12 * i))
-	await wait_frames(2)
-	for slime in slimes:
-		slime.speed = 0
-		slime.max_health = 1000
-		slime.health = 1000
+	var saved: Dictionary = GameState.research_levels.duplicate()
+	var slimes: Array[SlimeBase] = await castle_test_slimes()
+	await wait_frames(150) # 2.5s: past when the first shot would be
+	check(slimes.all(func(s: SlimeBase) -> bool: return s.health == 1000), "without Castle arrows the castle doesn't shoot")
+
+	GameState.research_levels["castle"] = 1
+	slimes = await castle_test_slimes()
+	var castle: Castle = get_tree().current_scene.find_child("Castle", true, false)
 	await wait_frames(150) # 2.5s: past the first shot (one every 1.67s at the start)
 	var hurt: Array = slimes.filter(func(s: SlimeBase) -> bool: return s.health < 1000)
 	check(hurt.size() == 1 and hurt[0] == slimes[0], "the castle shoots the slime closest to it")
 
-	var saved: Dictionary = GameState.research_levels.duplicate()
 	GameState.research_levels["castle_arrows"] = GameC.research_node(&"castle_arrows").max_level()
 	GameState.research_levels["castle_damage"] = GameC.research_node(&"castle_damage").max_level()
 	castle.cooldown_progress = 1000 # Shoot on the next frame
@@ -507,11 +523,25 @@ func test_castle_arrows() -> void:
 		"castle upgrades add arrows and damage (%d arrows)" % arrows.size())
 	GameState.research_levels = saved
 
+## Starts level 1 and puts three sturdy, still green slimes in front of the castle, nearest first.
+func castle_test_slimes() -> Array[SlimeBase]:
+	var manager: Node = await start_level(1)
+	var end: float = manager.find_child("EnemyPath", true, false).curve.get_baked_length()
+	var slimes: Array[SlimeBase] = []
+	for i in 3:
+		slimes.append(spawn_slime(manager, GameC.EnemyType.GREEN_SLIME, end - 40 - 12 * i))
+	await wait_frames(2)
+	for slime in slimes:
+		slime.speed = 0
+		slime.max_health = 1000
+		slime.health = 1000
+	return slimes
+
 ## The research upgrades that are rules rather than stat changes, each in a real level.
 func test_research_rules() -> void:
 	print("Research rules")
 	var saved: Dictionary = GameState.research_levels.duplicate()
-	for id: String in ["head_start", "head_start", "scorch", "second_wind", "masonry", "interest", "burning_arrows",
+	for id: String in ["castle", "head_start", "head_start", "scorch", "second_wind", "masonry", "interest", "burning_arrows",
 			"aftershock", "lingering_weakness", "retained_heat", "forge", "scout"]:
 		GameState.research_levels[id] = GameState.research_levels.get(id, 0) + 1
 	var manager: Node = await start_level(1)
@@ -663,7 +693,8 @@ func test_level_win(level: int) -> void:
 		% [LevelState.earned_rp, expected_rp, LevelState.stars_earned])
 	check(GameState.rp == rp_before + LevelState.earned_rp, "earned RP was banked once")
 	check(GameState.best_wave(level) == LevelState.wave_count() and GameState.level_stars(level) >= LevelState.stars_earned,
-		"best wave and stars are saved")
+		"best wave and stars are saved (best %d of %d waves, stars %d >= %d)" % [GameState.best_wave(level),
+		LevelState.wave_count(), GameState.level_stars(level), LevelState.stars_earned])
 	check(GameState.highest_level_cleared >= level, "level %d marked cleared" % level)
 
 func test_level_loss() -> void:
