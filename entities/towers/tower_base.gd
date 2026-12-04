@@ -16,13 +16,13 @@ const FORGE_RANGE: float = 1.1 # Range while warmed by an Oven, with the Forge r
 ## Which slime in range a tower attacks. Picked per tower in the tower panel.
 enum TargetMode {
 	FIRST, ## Furthest along the path
-	LAST, ## Least far along the path
+	WEAKEST, ## Least health left (ties: furthest along). Replaced "Last", keeping its number.
 	STRONGEST, ## Most health left (ties: furthest along)
 	CLOSEST, ## Closest to the tower
 }
 const TARGET_MODE_NAMES: Dictionary = {
 	TargetMode.FIRST: "First",
-	TargetMode.LAST: "Last",
+	TargetMode.WEAKEST: "Weakest",
 	TargetMode.STRONGEST: "Strongest",
 	TargetMode.CLOSEST: "Closest",
 }
@@ -190,8 +190,8 @@ func _ranks_above(a: SlimeBase, b: SlimeBase) -> bool:
 		TargetMode.CLOSEST:
 			var from: Vector2 = targeter.global_position
 			return from.distance_squared_to(a.get_hit_position()) < from.distance_squared_to(b.get_hit_position())
-		TargetMode.LAST:
-			return a.progress < b.progress
+		TargetMode.WEAKEST:
+			return a.health < b.health or (a.health == b.health and a.progress > b.progress)
 		TargetMode.STRONGEST:
 			return a.health > b.health or (a.health == b.health and a.progress > b.progress)
 		_: # FIRST

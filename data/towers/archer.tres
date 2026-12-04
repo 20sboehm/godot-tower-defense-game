@@ -11,7 +11,7 @@ script = ExtResource("1_41dcb")
 upgrade_desc = "Base stats"
 stats = {
 "atk_cooldown": 1.5,
-"atk_range": 80,
+"atk_range": 65,
 "damage": 10,
 "pierce": 1
 }
@@ -22,7 +22,7 @@ upgrade_cost = 100
 upgrade_desc = "Better bows"
 stats = {
 "atk_cooldown": 1.3,
-"atk_range": 100,
+"atk_range": 75,
 "damage": 12,
 "pierce": 1
 }
@@ -34,7 +34,7 @@ upgrade_desc = "Longbow"
 stats = {
 "armor_pierce": 5,
 "atk_cooldown": 2.0,
-"atk_range": 160,
+"atk_range": 150,
 "damage": 50,
 "aimed_shot": 1
 }
@@ -47,7 +47,7 @@ upgrade_desc = "Power shots"
 stats = {
 "armor_pierce": 10,
 "atk_cooldown": 2.0,
-"atk_range": 180,
+"atk_range": 170,
 "crit_every": 3,
 "crit_mult": 3,
 "damage": 60,
@@ -70,7 +70,7 @@ upgrade_desc = "Spread shot"
 stats = {
 "arrows": 3,
 "atk_cooldown": 1.0,
-"atk_range": 100,
+"atk_range": 80,
 "damage": 7,
 "pierce": 1
 }
@@ -83,7 +83,7 @@ upgrade_desc = "Piercing arrows"
 stats = {
 "arrows": 3,
 "atk_cooldown": 1.0,
-"atk_range": 100,
+"atk_range": 85,
 "damage": 7,
 "pierce": 2
 }

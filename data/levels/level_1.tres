@@ -134,6 +134,7 @@ phases = Array[ExtResource("4_3dfqs")]([SubResource("Phase_w8_1"), SubResource("
 [resource]
 script = ExtResource("2_8p1tc")
 number = 1
+win_rp = 15
 label = "Forest"
 scene = "res://levels/level_1.tscn"
 icon = ExtResource("1_3u61q")

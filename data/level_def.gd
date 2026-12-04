@@ -13,6 +13,8 @@ extends Resource
 ## Brightness of every glow (towers, fire, heals) on this map. Bright maps like snow need less,
 ## or additive light washes them out.
 @export var light_scale: float = 1.0
+## Research points for winning this level the first time (on top of 1 RP per new wave cleared).
+@export var win_rp: int = 10
 ## Wave 1 first.
 @export var waves: Array[WaveDef] = []
 

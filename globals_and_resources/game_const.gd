@@ -44,16 +44,16 @@ const LEVEL_DIR: String = "res://data/levels"
 const RESEARCH_DIR: String = "res://data/research"
 
 ## Gold
-const START_GOLD: int = 250
-const WAVE_CLEAR_GOLD: int = 80
+const START_GOLD: int = 350
+const WAVE_CLEAR_GOLD: int = 100
 const SELL_REFUND: float = 0.5 ## Fraction of a tower's total cost refunded when it is sold
 const SALVAGE_REFUND: float = 0.8 ## ...with the Salvage research
 const INTEREST_RATE: float = 0.05 ## Interest research: share of unspent gold paid per wave clear
 const INTEREST_CAP: int = 100
 
 ## Research points: earned for progress, never for kills, so replaying doesn't grind.
-const RP_PER_NEW_WAVE: int = 2 ## The first time each wave of a level is cleared
-const RP_PER_STAR: int = 5 ## Each star, the first time it's earned
+## A level also pays its LevelDef.win_rp the first time it's won.
+const RP_PER_NEW_WAVE: int = 1 ## The first time each wave of a level is cleared
 
 ## Seconds between waves before the next one starts on its own (from wave 2 on).
 const WAVE_BREAK_TIME: float = 30.0
@@ -168,9 +168,10 @@ func research_stats(t_type: TowerType, lvl: int, path: int) -> Dictionary:
 	var stats: Dictionary = tower(t_type).stats(lvl, path).duplicate()
 	for node: ResearchNode in _tower_research.get(t_type, []):
 		var research_lvl: int = GameState.research_level(node.id)
-		if research_lvl == 0 or (node.path >= 0 and node.path != path) or not stats.has(node.stat):
+		var key: String = node.stat_key()
+		if research_lvl == 0 or (node.path >= 0 and node.path != path) or not stats.has(key):
 			continue
-		stats[node.stat] = node.modify(stats[node.stat], research_lvl)
+		stats[key] = node.modify(stats[key], research_lvl)
 	return stats
 
 ## ---------------------------
@@ -229,6 +230,7 @@ func _validate_data() -> void:
 		var def: LevelDef = _levels[i]
 		var path: String = def.resource_path
 		_check(def.number == i + 1, "Levels must be numbered 1, 2, 3... with no gaps (%s is %d)" % [path, def.number])
+		_check(def.win_rp > 0, "%s needs a win_rp (RP for its first win)" % path)
 		_check(ResourceLoader.exists(def.scene), "%s: scene not found at %s" % [path, def.scene])
 		_check(not def.waves.is_empty(), "%s has no waves" % path)
 		for wave in range(1, def.waves.size() + 1):

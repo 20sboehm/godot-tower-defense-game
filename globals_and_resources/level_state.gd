@@ -20,14 +20,22 @@ var level_lost: bool = false
 
 var tower_selection: Tower = null
 var is_building: bool = false
+## Range the selected tower would have after the upgrade being hovered (Upgrade, or a path in
+## the path pop-up), drawn as a ring on the map; -1 when nothing is hovered. Set by the HUD.
+var range_preview: float = -1
 
 var light_scale: float = 1.0 # Brightness of glows on this map (LevelDef.light_scale)
 
 var gold: int = 0
-## Research points earned this run (new waves cleared, new stars), banked when the level ends.
+## Research points earned this run, banked when the level ends: rp_from_waves (1 per wave never
+## cleared before) plus rp_from_win (the level's first win).
 var earned_rp: int = 0
+var rp_from_waves: int = 0
+var rp_from_win: int = 0
 var run_best_wave: int = 0 ## Highest wave cleared this run
-var stars_earned: int = 0 ## Stars for this run, set when the level is won
+## Progress before this run, for explaining RP: best wave cleared, and whether it was won.
+var best_before: int = 0
+var won_before: bool = false
 var banked: bool = false
 
 ## Sets how fast game time runs: 1 normal, 2-3 fast-forward, 0 paused. Physics ticks scale with
@@ -66,10 +74,14 @@ func start_level(_level: int) -> void:
 	level_lost = false
 	tower_selection = null
 	is_building = false
+	range_preview = -1
 	gold = GameC.START_GOLD + int(GameC.research_value(&"head_start"))
 	earned_rp = 0
+	rp_from_waves = 0
+	rp_from_win = 0
 	run_best_wave = 0
-	stars_earned = 0
+	best_before = GameState.best_wave(_level)
+	won_before = GameState.has_won_level(_level)
 	banked = false
 	light_scale = GameC.level(_level).light_scale
 	get_tree().change_scene_to_file(GameC.level(_level).scene)
@@ -79,7 +91,7 @@ func bank_progress() -> void:
 	if banked:
 		return
 	banked = true
-	GameState.record_level_run(level, run_best_wave, stars_earned, earned_rp)
+	GameState.record_level_run(level, run_best_wave, earned_rp)
 
 ## Leaves the level (win, loss or quit). Quitting early still keeps the waves cleared so far.
 func exit_to_command_center() -> void:

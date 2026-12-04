@@ -102,9 +102,6 @@ func repair(amount: int) -> void:
 	current_health = mini(current_health + amount, max_health)
 	_update_bar()
 
-func is_untouched() -> bool:
-	return current_health >= max_health and not second_wind_used
-
 func _update_bar() -> void:
 	health_bar.value = current_health
 	health_bar.visible = current_health < max_health

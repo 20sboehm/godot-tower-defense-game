@@ -4,6 +4,8 @@ extends Node2D
 
 const GRID_SIZE: int = 16
 const RANGE_COLOR: Color = Color(1, 1, 1, 0.15)
+const RANGE_UP_COLOR: Color = Color("#8fd46a") # previewed upgrade reaches further (as the HUD's green)
+const RANGE_DOWN_COLOR: Color = Color("#e5896a") # ...or less far
 const GRID_COLOR: Color = Color(1, 1, 1, 0.1)
 const VALID_COLOR: Color = Color(0, 1, 0, 0.2)
 const INVALID_COLOR: Color = Color(1, 0, 0, 0.2)
@@ -92,6 +94,7 @@ func _draw() -> void:
 	var selection: Tower = LevelState.tower_selection
 	if is_instance_valid(selection):
 		draw_circle(selection.global_position, selection.tower_range, RANGE_COLOR)
+		draw_range_preview(selection)
 
 	if not LevelState.is_building:
 		return
@@ -99,6 +102,22 @@ func _draw() -> void:
 	var pos: Vector2 = calc_grid_pos(get_global_mouse_position())
 	draw_circle(pos, GameC.tower(selected_tower_blueprint).stats(1, -1)["atk_range"], RANGE_COLOR)
 
+	_draw_build_grid(pos)
+
+## While an upgrade is hovered (LevelState.range_preview), a ring at the range it would give:
+## green if further, orange if shorter. Scaled like the current range (e.g. Forge's bonus).
+func draw_range_preview(tower: Tower) -> void:
+	var base: float = float(tower.stat("atk_range", 0))
+	if LevelState.range_preview <= 0 or base <= 0:
+		return
+	var preview: float = LevelState.range_preview * tower.tower_range / base
+	if is_equal_approx(preview, tower.tower_range):
+		return
+	var color: Color = RANGE_UP_COLOR if preview > tower.tower_range else RANGE_DOWN_COLOR
+	draw_circle(tower.global_position, preview, Color(color, 0.08))
+	draw_arc(tower.global_position, preview, 0, TAU, 128, Color(color, 0.9), 1)
+
+func _draw_build_grid(pos: Vector2) -> void:
 	# A 4x4 grid around the cursor, with the tower's 2x2 footprint colored by whether it's buildable.
 	for i in range(-1, 2):
 		var offset: float = i * GRID_SIZE
@@ -173,6 +192,7 @@ func clear_waves() -> void:
 		if GameState.owns_research(&"masonry") and castle:
 			castle.repair(1)
 		if wave > maxi(GameState.best_wave(LevelState.level), LevelState.run_best_wave):
+			LevelState.rp_from_waves += GameC.RP_PER_NEW_WAVE
 			LevelState.earned_rp += GameC.RP_PER_NEW_WAVE
 		LevelState.run_best_wave = maxi(LevelState.run_best_wave, wave)
 	LevelState.waves_cleared = LevelState.waves_started
@@ -180,18 +200,6 @@ func clear_waves() -> void:
 		end_level(true)
 	else:
 		LevelState.break_left = GameC.WAVE_BREAK_TIME
-
-## Stars for a win: 1 for clearing, 1 for keeping the castle at half health or more, 1 for not
-## losing any castle health.
-func count_stars() -> int:
-	if castle == null:
-		return 1
-	var stars: int = 1
-	if castle.current_health * 2 >= castle.max_health:
-		stars += 1
-	if castle.is_untouched():
-		stars += 1
-	return stars
 
 func end_level(won: bool) -> void:
 	if LevelState.is_level_over():
@@ -201,9 +209,9 @@ func end_level(won: bool) -> void:
 	LevelState.break_left = -1
 	if won:
 		LevelState.level_won = true
-		LevelState.stars_earned = count_stars()
-		var new_stars: int = LevelState.stars_earned - GameState.level_stars(LevelState.level)
-		LevelState.earned_rp += maxi(new_stars, 0) * GameC.RP_PER_STAR
+		if not GameState.has_won_level(LevelState.level):
+			LevelState.rp_from_win = GameC.level(LevelState.level).win_rp
+			LevelState.earned_rp += LevelState.rp_from_win
 		GameState.mark_level_cleared(LevelState.level)
 	else:
 		LevelState.level_lost = true

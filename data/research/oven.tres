@@ -9,16 +9,16 @@ script = ExtResource("1_3ht0s")
 id = &"oven"
 label = "Oven"
 description = "Unlock the Oven."
-costs = Array[int]([2])
+costs = Array[int]([15])
 requires = Array[StringName]([&"beam"])
 
 [sub_resource type="Resource" id="Resource_o1pb4"]
 script = ExtResource("1_3ht0s")
 id = &"heat_reach"
 label = "Heat reach"
-description = "Oven heat waves reach 10% further per level."
+description = "Oven heat waves reach further."
 row = 2
-costs = Array[int]([1, 1, 2])
+costs = Array[int]([2, 3, 4])
 requires = Array[StringName]([&"oven"])
 tower = 5
 stat = "atk_range"
@@ -32,7 +32,7 @@ label = "Forge"
 description = "Towers warmed by an Oven get 10% more range."
 row = 3
 lanes = 2
-costs = Array[int]([3])
+costs = Array[int]([6])
 requires = Array[StringName]([&"heat_reach"])
 
 [sub_resource type="Resource" id="Resource_s3so3"]
@@ -43,7 +43,7 @@ description = "Heat waves come 20% more often."
 row = 3
 lane = 1
 lanes = 2
-costs = Array[int]([3])
+costs = Array[int]([6])
 requires = Array[StringName]([&"heat_reach"])
 tower = 5
 stat = "atk_cooldown"

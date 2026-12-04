@@ -155,6 +155,7 @@ phases = Array[ExtResource("4_nvlcu")]([SubResource("Resource_gc2e2")])
 [resource]
 script = ExtResource("2_tewwg")
 number = 2
+win_rp = 20
 label = "Snow"
 scene = "res://levels/level_2.tscn"
 icon = ExtResource("1_8wi7h")

@@ -16,7 +16,7 @@ const PANEL_ICON_SCALE: int = 3 # tower info panel: same pixel size as the map
 const PANEL_BOTTOM_MARGIN: float = 14 # below the tower panel's last row of buttons
 const TARGET_MODE_HELP: Dictionary = {
 	Tower.TargetMode.FIRST: "the slime furthest along the path",
-	Tower.TargetMode.LAST: "the slime least far along the path",
+	Tower.TargetMode.WEAKEST: "the slime with the least health left",
 	Tower.TargetMode.STRONGEST: "the slime with the most health left",
 	Tower.TargetMode.CLOSEST: "the slime closest to the tower",
 }
@@ -98,7 +98,7 @@ func _ready() -> void:
 	UiIcons.add_to_label(gold_label, UiIcons.COIN)
 	UiIcons.add_to_label(earned_rp, UiIcons.RESEARCH)
 	gold_label.tooltip_text = "Gold: spend it on towers and upgrades"
-	earned_rp.tooltip_text = "Research points earned this level"
+	earned_rp.tooltip_text = "Research points (RP) earned this run.\n" + rp_rule_text()
 	fps_label.visible = false # F3 shows it
 
 	# Hotkeys live in keycap badges, separate from the button text.
@@ -218,13 +218,52 @@ func _process(_delta: float) -> void:
 	update_tower_buttons()
 	update_upgrade_panel()
 	update_wave_info()
+	update_range_preview()
 
 	if LevelState.level_won and not win_panel.visible:
-		win_research_points_earned.text = "%d of 3 stars, +%d RP" % [LevelState.stars_earned, LevelState.earned_rp]
+		win_research_points_earned.text = win_rp_text()
 		win_panel.visible = true
 	if LevelState.level_lost and not loss_panel.visible:
-		loss_research_points_earned.text = "+%d RP for new waves cleared" % LevelState.earned_rp
+		loss_research_points_earned.text = loss_rp_text()
 		loss_panel.visible = true
+
+## ---------------------------------
+## ---------- RP MESSAGES ----------
+## ---------------------------------
+
+## How this level pays RP, given the progress made before this run.
+func rp_rule_text() -> String:
+	if LevelState.won_before:
+		return "You've won this level before: playing it again earns no RP."
+	var text: String = "+%d RP for each wave you clear for the first time" % GameC.RP_PER_NEW_WAVE
+	if LevelState.best_before > 0:
+		text += " (wave %d on)" % (LevelState.best_before + 1)
+	return text + ", +%d RP for winning." % GameC.level(LevelState.level).win_rp
+
+func plural(count: int, word: String) -> String:
+	return "%d %s%s" % [count, word, "" if count == 1 else "s"]
+
+func win_rp_text() -> String:
+	if LevelState.won_before:
+		return "No RP: you've won this level before."
+	var lines: PackedStringArray = []
+	if LevelState.rp_from_waves > 0:
+		lines.append("%s cleared: +%d RP" % [plural(LevelState.run_best_wave - LevelState.best_before, "new wave"), LevelState.rp_from_waves])
+	lines.append("First win: +%d RP" % LevelState.rp_from_win)
+	lines.append("Total: +%d RP" % LevelState.earned_rp)
+	return "\n".join(lines)
+
+func loss_rp_text() -> String:
+	if LevelState.won_before:
+		return "No RP: you've won this level before."
+	if LevelState.rp_from_waves > 0:
+		return "%s cleared: +%d RP\nYour best here is now wave %d of %d." % [
+			plural(LevelState.run_best_wave - LevelState.best_before, "new wave"), LevelState.rp_from_waves,
+			LevelState.run_best_wave, LevelState.wave_count()]
+	if LevelState.best_before == 0:
+		return "No waves cleared, so no RP.\nEach wave you clear for the first time pays %d RP." % GameC.RP_PER_NEW_WAVE
+	return "No RP: you'd already cleared up to wave %d.\nClear wave %d to earn RP." % [
+		LevelState.best_before, LevelState.best_before + 1]
 
 func update_tower_buttons() -> void:
 	for t_type: GameC.TowerType in tower_buttons:
@@ -417,6 +456,15 @@ func refresh_preview() -> void:
 		else:
 			label.text = format_stat(key, row["now"])
 			label.remove_theme_color_override("font_color")
+
+## Tells the map what range to preview (a ring around the selected tower): the next level's while
+## Upgrade is hovered, or a path's while its button in the path pop-up is hovered.
+func update_range_preview() -> void:
+	var next: Dictionary = preview_stats()
+	var picker: Tower = path_choice.tower
+	if path_choice.visible and path_choice.hovered_path >= 0 and is_instance_valid(picker):
+		next = GameC.research_stats(picker.tower_type, picker.lvl + 1, path_choice.hovered_path)
+	LevelState.range_preview = float(next.get("atk_range", -1))
 
 ## Stats after the previewed upgrade, or {} when nothing is previewed.
 func preview_stats() -> Dictionary:

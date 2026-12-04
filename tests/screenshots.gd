@@ -14,8 +14,8 @@ func _ready() -> void:
 	GameState.save_enabled = false
 	GameState.highest_level_cleared = 1
 	# A few research upgrades bought, so the research screen shows every state.
-	GameState.research_levels = {"fireball": 1, "zap": 1, "archer_range": 2, "headhunter": 1, "blast_size": 1,
-		"castle": 1, "castle_damage": 2, "castle_fire_rate": 1, "scout": 1}
+	GameState.research_levels = {"fireball": 1, "zap": 1, "quick_draw": 2, "headhunter": 1, "blast_size": 1,
+		"castle_damage": 2, "castle_fire_rate": 1, "scout": 1}
 	GameState.rp = 450
 	get_window().size = Vector2i(1920, 1080)
 	get_tree().current_scene = null
@@ -43,7 +43,10 @@ func _run() -> void:
 	save("menu_research_selected.png")
 	await shot("res://ui/scenes/menu_settings.tscn", "menu_settings.png")
 
-	# In a level: a few towers, a wave running, one tower selected.
+	# In a level: a few towers, a wave running, one tower selected. Level 1 not won yet (best wave
+	# 3), so the RP messages and the win panel show a first win.
+	GameState.highest_level_cleared = 0
+	GameState.best_waves = {"1": 3}
 	LevelState.start_level(1)
 	await wait(5)
 	var manager: Node = get_tree().current_scene
@@ -98,12 +101,13 @@ func _run() -> void:
 			save(name + ".png")
 			if tower.needs_path_choice():
 				hud_node.upgrade_selected_tower()
+				hud_node.path_choice.hovered_path = 0 # Its range shows as a ring on the map
 				await wait(2)
 				save(name + "_path_choice.png")
 				hud_node.path_choice.close()
 			elif state[0] == 1:
 				hud_node.show_upgrade_preview(true)
-				await wait(1)
+				await wait(2) # The map draws the range ring a frame later
 				save(name + "_hover.png")
 				hud_node.show_upgrade_preview(false)
 
@@ -122,8 +126,24 @@ func _run() -> void:
 	save("hud_paused.png")
 	hud.set_paused(false)
 
-	# Won
+	# Won, after clearing 5 new waves this run
+	LevelState.run_best_wave = 8
+	LevelState.rp_from_waves = 5
+	LevelState.earned_rp = 5
 	manager.end_level(true)
 	await wait(3)
 	save("hud_won.png")
+
+	# Lost on a later try, two waves past the best
+	GameState.highest_level_cleared = 0
+	GameState.best_waves = {"1": 3}
+	LevelState.start_level(1)
+	await wait(5)
+	manager = get_tree().current_scene
+	LevelState.run_best_wave = 5
+	LevelState.rp_from_waves = 2
+	LevelState.earned_rp = 2
+	manager.end_level(false)
+	await wait(3)
+	save("hud_lost.png")
 	get_tree().quit()

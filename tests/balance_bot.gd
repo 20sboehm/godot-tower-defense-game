@@ -130,7 +130,7 @@ func _run() -> void:
 		ProjectSettings.get_setting("application/config/version"), policy, research,
 		"normal" if start_gold < 0 else str(start_gold), speed, runs])
 	lines.append("")
-	lines.append("| Level | Strategy | Result | Waves cleared | Castle HP | Stars | Towers (levels) | Gold spent | Gold left |")
+	lines.append("| Level | Strategy | Result | Waves cleared | Castle HP | RP | Towers (levels) | Gold spent | Gold left |")
 	lines.append("|---|---|---|---|---|---|---|---|---|")
 	var details: PackedStringArray = []
 	for level in levels:
@@ -140,7 +140,7 @@ func _run() -> void:
 				lines.append("| %d | %s | %s | %d/%d | %d/%d | %d | %s | %d | %d |" % [level, name,
 					"won" if result["won"] else "lost on wave %d" % result["lost_on"],
 					result["cleared"], result["waves"], result["castle_hp"], result["castle_max"],
-					result["stars"], result["towers"], result["spent"], result["gold_left"]])
+					result["rp"], result["towers"], result["spent"], result["gold_left"]])
 				details.append("- Level %d, %s: castle damage per wave: %s" % [level, name, " ".join(result["damage_by_wave"])])
 				print("  done: level %d, %s, %s" % [level, name, "won" if result["won"] else "lost on wave %d" % result["lost_on"]])
 	lines.append("")
@@ -182,6 +182,9 @@ func set_research(strategy: Dictionary) -> void:
 func play(level: int, name: String) -> Dictionary:
 	var strategy: Dictionary = STRATEGIES[name]
 	set_research(strategy)
+	# Play as a first try at this level, so the RP column shows what a new player would earn.
+	GameState.best_waves = {}
+	GameState.highest_level_cleared = level - 1
 	LevelState.start_level(level)
 	for i in 3:
 		await get_tree().process_frame
@@ -227,7 +230,7 @@ func play(level: int, name: String) -> Dictionary:
 		"waves": LevelState.wave_count(),
 		"castle_hp": castle_hp,
 		"castle_max": int(GameC.research_value(&"castle_health")),
-		"stars": LevelState.stars_earned,
+		"rp": LevelState.earned_rp,
 		"towers": "%d (%s)" % [levels_built.size(), ",".join(levels_built)],
 		"spent": spent[0],
 		"gold_left": LevelState.gold,

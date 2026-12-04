@@ -9,7 +9,7 @@ script = ExtResource("1_lllw8")
 id = &"scout"
 label = "Scout"
 description = "The wave panel also shows the next 2 waves."
-costs = Array[int]([1])
+costs = Array[int]([2])
 
 [sub_resource type="Resource" id="Resource_b2jdf"]
 script = ExtResource("1_lllw8")
@@ -18,7 +18,7 @@ label = "Interest"
 description = "At each wave clear, earn 5% of your unspent gold (up to 100)."
 row = 2
 lanes = 2
-costs = Array[int]([3])
+costs = Array[int]([6])
 requires = Array[StringName]([&"scout"])
 
 [sub_resource type="Resource" id="Resource_0gine"]
@@ -29,17 +29,17 @@ description = "Selling a tower refunds 80% of its cost instead of 50%."
 row = 2
 lane = 1
 lanes = 2
-costs = Array[int]([2])
+costs = Array[int]([4])
 requires = Array[StringName]([&"scout"])
 
 [sub_resource type="Resource" id="Resource_s6e6m"]
 script = ExtResource("1_lllw8")
 id = &"head_start"
 label = "Head start"
-description = "+100 starting gold per level."
+description = "Start each level with more gold."
 row = 3
 lanes = 2
-costs = Array[int]([1, 1])
+costs = Array[int]([3, 5])
 requires = Array[StringName]([&"interest"])
 values = Array[float]([0.0, 100.0, 200.0])
 number_format = "+%s gold"

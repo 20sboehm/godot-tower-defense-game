@@ -30,10 +30,9 @@ var rp: int = 0 # Research points, spent in the research screen.
 var research_levels: Dictionary = {}
 ## Highest level number won. Level N is playable once level N - 1 is cleared.
 var highest_level_cleared: int = 0
-## Level number (as a string, for JSON) -> best wave cleared there, and stars earned (0-3).
-## RP is paid the first time each wave and each star is reached.
+## Level number (as a string, for JSON) -> best wave cleared there. RP is paid the first time
+## each wave is cleared, and for each level's first win.
 var best_waves: Dictionary = {}
-var stars: Dictionary = {}
 
 func _ready() -> void:
 	load_game()
@@ -108,18 +107,27 @@ func is_tower_unlocked(t_type: GameC.TowerType) -> bool:
 func best_wave(level: int) -> int:
 	return best_waves.get(str(level), 0)
 
-func level_stars(level: int) -> int:
-	return stars.get(str(level), 0)
-
 ## Records a run's progress and banks the RP it earned.
-func record_level_run(level: int, waves_cleared: int, run_stars: int, earned_rp: int) -> void:
+func record_level_run(level: int, waves_cleared: int, earned_rp: int) -> void:
 	best_waves[str(level)] = maxi(best_wave(level), waves_cleared)
-	stars[str(level)] = maxi(level_stars(level), run_stars)
 	rp += earned_rp
 	save_game()
 
 func is_level_unlocked(level: int) -> bool:
 	return level <= highest_level_cleared + 1
+
+## Levels unlock in order, so every level up to the highest one cleared has been won.
+func has_won_level(level: int) -> bool:
+	return level <= highest_level_cleared
+
+## All the RP the progress so far has paid: 1 per wave ever cleared, plus each first win.
+func rp_for_progress() -> int:
+	var total: int = 0
+	for level in range(1, GameC.level_count() + 1):
+		total += best_wave(level) * GameC.RP_PER_NEW_WAVE
+		if has_won_level(level):
+			total += GameC.level(level).win_rp
+	return total
 
 func mark_level_cleared(level: int) -> void:
 	if level > highest_level_cleared:
@@ -161,14 +169,13 @@ func center_window() -> void:
 
 func to_save_data() -> Dictionary:
 	return {
-		"version": 3,
+		"version": 4,
 		"window_mode": window_mode,
 		"resolution": resolution,
 		"rp": rp,
 		"research_levels": research_levels,
 		"highest_level_cleared": highest_level_cleared,
 		"best_waves": best_waves,
-		"stars": stars,
 	}
 
 func save_game() -> void:
@@ -194,17 +201,18 @@ func load_game() -> void:
 
 	apply_save_data(json.data)
 
-## Reads the current format (version 3) and converts older ones.
+## Reads the current format (version 4) and converts older ones.
 ##
-## Versions 1-2 come from before research: their upgrades, tower unlocks and RP (earned at a much
-## higher rate) are dropped. Instead every wave of each cleared level counts as cleared, and pays
-## its RP; stars weren't tracked then, so they're left to earn.
+## Older saves earned RP at other rates and prices: their research is refunded and their RP is
+## worked out again from their progress (rp_for_progress()).
+##   - Version 3 had stars; they're dropped (wins pay RP instead).
+##   - Versions 1-2 come from before research: their upgrades and tower unlocks are dropped, and
+##     every wave of each cleared level counts as cleared.
 func apply_save_data(data: Dictionary) -> void:
 	window_mode = int(data.get("window_mode", window_mode)) as WindowMode
 	resolution = int(data.get("resolution", resolution)) as Resolution
 	research_levels = {}
 	best_waves = {}
-	stars = {}
 
 	var version: int = int(data.get("version", 1))
 	if version >= 3:
@@ -212,21 +220,27 @@ func apply_save_data(data: Dictionary) -> void:
 		highest_level_cleared = int(data.get("highest_level_cleared", 0))
 		for id: String in data.get("research_levels", {}):
 			research_levels[id] = int(data["research_levels"][id])
+		# Archer range became Quick draw (attack speed) in v0.2.30; same costs, so keep its level.
+		if research_levels.has("archer_range"):
+			research_levels["quick_draw"] = research_levels["archer_range"]
+			research_levels.erase("archer_range")
+		# Castle arrows cost 4 RP in v0.2.28-v0.2.32; they're free from the start now, so refund it.
+		if research_levels.has("castle") and version >= 4:
+			research_levels.erase("castle")
+			rp += 4
 		for key: String in data.get("best_waves", {}):
 			best_waves[key] = int(data["best_waves"][key])
 			# A level can lose waves in an update; never count more waves than it has.
 			if key.is_valid_int() and int(key) >= 1 and int(key) <= GameC.level_count():
 				best_waves[key] = mini(best_waves[key], GameC.level(int(key)).wave_count())
-		for key: String in data.get("stars", {}):
-			stars[key] = int(data["stars"][key])
-		return
-
-	if version == 2:
+		if version >= 4:
+			return
+	elif version == 2:
 		highest_level_cleared = int(data.get("highest_level_cleared", 0))
 	elif data.get("level_2_unlocked", false):
 		highest_level_cleared = 1
-	rp = 0
-	for level in range(1, mini(highest_level_cleared, GameC.level_count()) + 1):
-		var waves: int = GameC.level(level).wave_count()
-		best_waves[str(level)] = waves
-		rp += waves * GameC.RP_PER_NEW_WAVE
+	if version <= 2:
+		for level in range(1, mini(highest_level_cleared, GameC.level_count()) + 1):
+			best_waves[str(level)] = GameC.level(level).wave_count()
+	research_levels = {}
+	rp = rp_for_progress()

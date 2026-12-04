@@ -13,6 +13,8 @@ const CARD_BORDER: Color = Color("#4a4760")
 ## The tower being upgraded, or null while closed.
 var tower: Tower = null
 var choose_buttons: Array[Button] = []
+## The path whose Choose button is hovered (its range shows on the map), or -1.
+var hovered_path: int = -1
 
 var hud: Control # For its stat list and formatting
 var title: Label
@@ -65,6 +67,7 @@ func _process(_delta: float) -> void:
 ## Shows the two paths of `for_tower`, which must be at its branch point.
 func open(for_tower: Tower) -> void:
 	tower = for_tower
+	hovered_path = -1
 	var data: TowerDef = tower.data()
 	title.text = "Choose a path for your %s" % data.label
 	for card in cards.get_children():
@@ -81,6 +84,7 @@ func open(for_tower: Tower) -> void:
 
 func close() -> void:
 	tower = null
+	hovered_path = -1
 	visible = false
 
 ## Buys path `index` for the tower.
@@ -168,6 +172,8 @@ func _card(index: int) -> PanelContainer:
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size.y = 96
 	button.pressed.connect(choose.bind(index))
+	button.mouse_entered.connect(func() -> void: hovered_path = index)
+	button.mouse_exited.connect(func() -> void: if hovered_path == index: hovered_path = -1)
 	box.add_child(button)
 	choose_buttons.append(button)
 	return card

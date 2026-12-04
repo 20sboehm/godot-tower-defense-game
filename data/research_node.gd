@@ -21,12 +21,15 @@ extends Resource
 @export var costs: Array[int] = []
 ## Upgrades that need at least one level first.
 @export var requires: Array[StringName] = []
-## Capstones are drawn in gold: the strongest upgrade at the end of a lane.
+## Drawn with a gold border: the strongest upgrade at the end of a lane. (Players never see the
+## word "capstone".)
 @export var capstone: bool = false
 ## How the research screen shows this upgrade's number, with %s for it: e.g. "%s HP" for a
 ## value per level, or "+%s%% range" for a stat change (the number is the total bonus; percent
 ## for mult_per_level). Empty: the description alone explains it.
 @export var number_format: String = ""
+
+const ATTACK_SPEED: String = "atk_speed" ## A stat name that means attack speed (see stat_key())
 
 @export_group("Tower stat")
 @export var tower: GameC.TowerType = GameC.TowerType.NONE
@@ -51,22 +54,14 @@ func cost_at(lvl: int) -> int:
 	return costs[lvl] if lvl < costs.size() else 0
 
 ## The research screen's numbers line at `lvl` (0 = not bought): what it does now and at the
-## next level, and for a value per level every level's value. Empty without a number_format.
+## next level. Empty without a number_format.
 func effect_text(lvl: int) -> String:
 	if number_format == "":
 		return ""
-	var lines: PackedStringArray = []
 	var now: String = _number_at(lvl) if lvl > 0 or not values.is_empty() else "none"
 	if lvl >= max_level():
-		lines.append("Now: %s (max)" % now)
-	else:
-		lines.append("Now: %s     Next: %s" % [now, _number_at(lvl + 1)])
-	if not values.is_empty():
-		var all: PackedStringArray = []
-		for v in values:
-			all.append(_num(v))
-		lines.append("All levels: %s" % (number_format % " -> ".join(all)))
-	return "\n".join(lines)
+		return "Now: %s (max)" % now
+	return "Now: %s     Next: %s" % [now, _number_at(lvl + 1)]
 
 func _number_at(lvl: int) -> String:
 	if not values.is_empty():
@@ -80,7 +75,14 @@ static func _num(value: float) -> String:
 		return str(roundi(value))
 	return String.num(value, 2)
 
+## The tower stat this changes. `stat = "atk_speed"` is attack speed: it changes atk_cooldown.
+func stat_key() -> String:
+	return "atk_cooldown" if stat == ATTACK_SPEED else stat
+
 ## Applies this upgrade's stat change at `lvl` to a stat value, keeping whole numbers whole.
+## Attack speed +10% per level shortens the cooldown to 1 / 1.1 of it, 1 / 1.2 at level 2, ...
 func modify(value: Variant, lvl: int) -> Variant:
+	if stat == ATTACK_SPEED:
+		return float(value) / (1.0 + mult_per_level * lvl)
 	var changed: float = float(value) * (1.0 + mult_per_level * lvl) + add_per_level * lvl
 	return roundi(changed) if value is int else changed

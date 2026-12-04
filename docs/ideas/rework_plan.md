@@ -55,7 +55,7 @@ All numbers below are starting points to tune in play, not final values.
    armor_pierce)`, where `EnemyDef.shield_hits` absorbs whole hits and `EnemyDef.armor` takes
    damage off (down to 1). Slowed slimes are tinted blue, burning ones orange. Nothing uses
    slow, burn, armor or shields yet.
-3. **Targeting modes. Done (v0.2.7).** First, last, strongest (most health left) or closest,
+3. **Targeting modes. Done (v0.2.7).** First, weakest (least health left; replaced "last" in v0.2.29), strongest (most health left) or closest,
    per tower, in a Target row in the tower panel (click it, or T / Shift+T). New towers start on
    Closest, as before (`Tower.DEFAULT_TARGET_MODE`). The oven has no Target row.
 4. **Data as Resources. Done (v0.2.5).** Towers, enemies and levels (with their waves) are
@@ -108,7 +108,7 @@ Inferno makes healers a counterplay question instead of a damage race.
 
 | Tower (cost) | Shared levels | Path A, levels 3 / 4 | Path B, levels 3 / 4 |
 |---|---|---|---|
-| Archer (200) | 2 Better bows (100g): dmg 12, range 100, 0.77/s (level 1: 0.67/s) | **Sniper** (200g / 300g): fast arrows that steer onto the target and pass through other slimes (nothing blocks them, they can't miss), with a pixel trail, dmg 50 → 60, range 160 → 180, 0.5/s, armor pierce 5 → 10; level 4 adds a power shot (×3 damage every 3rd shot) | **Volley** (200g / 300g): narrow fan of 3 arrows, dmg 7, 1/s, pierce 1 → 2, range 100 (Sniper reaches 160 → 180) |
+| Archer (200) | 2 Better bows (100g): dmg 12, range 75, 0.77/s (level 1: range 65, 0.67/s) | **Sniper** (200g / 300g): fast arrows that steer onto the target and pass through other slimes (nothing blocks them, they can't miss), with a pixel trail, dmg 50 → 60, range 150 → 170, 0.5/s, armor pierce 5 → 10; level 4 adds a power shot (×3 damage every 3rd shot) | **Volley** (200g / 300g): narrow fan of 3 arrows, dmg 7, 1/s, pierce 1 → 2, range 80 → 85 (Sniper reaches 150 → 170) |
 | Fireball (300; level 1: dmg 15, range 75, 0.4/s) | 2 Hotter flames (250g): dmg 25, range 85, 0.4/s | **Inferno** (300g / 500g): dmg 30 → 40, burn 20 → 40/s for 2s, fire patch 3 → 4s, range 90 → 95, 0.4 → 0.59/s | **Meteor** (300g / 500g): dmg 40 → 70, blast 55 → 70 (was 35), slows slimes 50% for 1 → 1.5s (was knockback until v0.2.18), range 100 → 110, 0.33/s |
 | Zap (350) | 2 Capacitors (250g): chain 4, 0.33/s | **Storm** (450g / 600g): chain 7 → 10, chain reach 160 → 200 (was 120), dmg 15 | **Overcharge** (450g / 600g): stun 1.0 → 1.5s, stunned slimes take +50% → +100% damage, dmg 20 → 25 |
 | Beam (1100) | 2 Focusing lens (650g): range 80, 5/s | **Focus** (1000g / 1400g): dmg 15 → 20, +10 → +20 per second held, up to +20 → +40 | **Prism** (1000g / 1400g): 2 → 3 beams on different slimes, dmg 10 → 15 |
@@ -180,7 +180,7 @@ Target: about **2,700 gold** for a level 1 clear (start + kills + wave clears) i
 - **Selling refunds 50%** (v0.2.18); the Salvage research raises it to 80%. (A same-wave full
   refund was dropped: it let you place a tower near the spawn early and move it later for free.)
 
-**Still to do:** the kill gold numbers above. A wave clear pays a flat 80 since v0.2.25 (was 100;
+**Still to do:** the kill gold numbers above. A wave clear pays a flat 100 again since v0.2.31 (80 in v0.2.25-v0.2.30;
 `GameC.WAVE_CLEAR_GOLD`).
 
 ### Wave timing (v0.2.18)
@@ -197,15 +197,40 @@ Target: about **2,700 gold** for a level 1 clear (start + kills + wave clears) i
 
 RP comes from progress, not kills, so replaying a level never turns into a grind.
 
-- **2 RP the first time you clear each wave** of a level (`GameC.RP_PER_NEW_WAVE`). Losing or
+**Reworked (v0.2.28): no stars; losses pay a little, wins pay a lot.**
+
+- **1 RP the first time you clear each wave** of a level (`GameC.RP_PER_NEW_WAVE`). Losing or
   quitting still keeps the waves cleared so far.
-- **Stars per level:** clear it, keep the castle at 50% HP or more, take no castle damage. Each
-  star pays 5 RP the first time (`GameC.RP_PER_STAR`). Stars show on the win panel and the
-  level select.
-- All stars on both levels is about 75 RP; the whole tree costs about 140, so choices matter.
-- Old saves (versions 1-2) lose their upgrades, unlocks and RP; each cleared level counts as
-  fully cleared instead and pays its wave RP.
-- **Later:** a hard mode per level with its own stars.
+- **First win pays a bonus** (`LevelDef.win_rp`): level 1 15 RP, level 2 20 RP. Replaying a
+  won level pays nothing.
+- The game says why RP is (or isn't) earned: a message at the top of the map at the start
+  ("+1 RP for each wave you clear for the first time (wave 6 on), +15 RP for winning"), one per
+  paying wave ("Wave 6 cleared: +1 RP (first time)"), and once per run when a replayed wave pays
+  nothing. The win and loss panels break the RP down; level select shows the best wave and,
+  on hover, the RP left to earn.
+- Whole game: 8 + 15 + 10 + 20 = 53 RP. The tree costs 338 (no upgrade costs 1 RP: towers 5,
+  10, 12, 15; levelled upgrades 2, 3, 4(, 5); others 4-8; capstones 10), so a run through the
+  game buys about a sixth of it.
+- Saves before version 4 (stars, cheaper research) are refunded and their RP worked out again
+  from their best waves and wins. Versions 1-2 also lose their old unlocks; each cleared level
+  counts as fully cleared.
+- **Later:** a hard mode per level with its own first-win bonus.
+- **v0.2.33:** Castle arrows are free from the start again (the early game was too hard; a
+  bought one is refunded 4 RP). Level 1 bot, 2 runs each (Archer ranges 65/75, wave clear
+  100 gold): no research loses on wave 6 (one run wave 5), earning 5 RP = Fireball. With
+  Fireball every Fireball strategy also loses on wave 6, so wave 6 (15 green + 12 blue + 2
+  tanks, all fast) is a wall that Fireball doesn't get past, and nothing more is earned.
+- **v0.2.34:** starting gold 350 (was 250): an Archer plus its level 2 upgrade, or a Fireball,
+  right away. Level 1 bot, 2 runs each: Archers only (no research) lose on waves 6-8, earning
+  5-7 RP; with Fireball (5 RP) 7 of 8 Fireball runs win (castle 3-8 of 20), earning 23 RP. The
+  "lose, buy Fireball, win" loop works in the bot. Sniper is the best Archers-only strategy
+  (wave 8 both runs).
+- **Open problem (v0.2.28 bot, level 1):** before winning, level 1 pays at most 7 RP (waves
+  1-7). No research: every Archer strategy loses on wave 5 (4 RP; one Sniper run on wave 6).
+  Fireball only (5 RP): every Fireball strategy also loses on wave 5-6. Castle arrows only
+  (4 RP): Archers lose on waves 6-8. Fireball + Castle arrows (9 RP, more than a loss can
+  pay): still loses on waves 6-7. So the bot can't win level 1 on what losses pay, and
+  "lose, buy Fireball, win" doesn't work yet. Level 1 (or its early research) needs retuning.
 
 ### Research screen
 
@@ -218,7 +243,7 @@ The starter tree (41 upgrades):
 
 | Column | Upgrades |
 |---|---|
-| Archer (starts unlocked) | Archer range +10% (x3); Sniper: Headhunter (power shot every 2nd), ★ Deadeye (power shots x4); Volley: Fuller quiver (+1 arrow), ★ Barbed arrows (+1 pierce) |
+| Archer (starts unlocked) | Quick draw +10% attack speed (x3; was Archer range +10% until v0.2.30); Sniper: Headhunter (power shot every 2nd), ★ Deadeye (power shots x4); Volley: Fuller quiver (+1 arrow), ★ Barbed arrows (+1 pierce) |
 | Fireball | Unlock; Blast size +10% (x3); Inferno: Long burn (+2s patches), ★ Scorch (burning slimes take +20%); Meteor: Crater (+1s slow), ★ Aftershock (half-damage second blast) |
 | Zap (needs Fireball, v0.2.26) | Unlock; Stun length +0.1s (x3); Storm: Wide arcs (+40 reach), ★ Thunderhead (+3 jumps); Overcharge: Lingering weakness (+1s), ★ Paralysis (+50% weakness) |
 | Beam (needs Zap) | Unlock; Beam damage +10% (x3); Focus: Retained heat, ★ Meltdown (+40 max heat); Prism: Fourth facet (+1 beam), ★ Refraction (+20% each beam) |
@@ -342,6 +367,16 @@ pays for the best option and the castle wasn't hit. `--policy=order` keeps the o
 `--log` prints every purchase. Level 1 with the 8 RP second try, 3 runs each: Fireball builds
 win 9 of 12 (old policy: 2 of 12), including Volley + Meteor 3 of 3; Archers alone still lose on
 waves 7-8 either way.
+
+**v0.2.30, Archer range:** decided the Archer is the plain tower you put down without much
+thought; placement strategy comes with the later towers. But a level 2 Archer (100, 110 with
+research) reached most of level 1 from the middle, out-reached Fireball and blurred the
+Sniper's long range. Ranges now: level 1 65, level 2 75, Volley 80 → 85, Sniper 150 → 170.
+Archer range research became Quick draw (+10% attack speed per level, same costs), so research
+doesn't grow the coverage again. Archers lose damage from the shorter range (slimes stay in
+reach for less time); the user will play-test before deciding what to give back. Level 1 bot,
+Archers only, 2 runs each: no research still loses on wave 5 (was wave 5, one run wave 6);
+with Castle arrows it now loses on waves 5-6 (was 6-8).
 
 ## Order of work
 

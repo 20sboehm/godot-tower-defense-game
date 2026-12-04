@@ -27,8 +27,16 @@ func create_level_buttons() -> void:
 		button.icon = GameC.level(level).icon
 		if GameState.is_level_unlocked(level):
 			button.text = "Start Level %d" % level
-			if GameState.level_stars(level) > 0:
-				button.text += "\n%d of 3 stars" % GameState.level_stars(level)
+			var def: LevelDef = GameC.level(level)
+			if GameState.has_won_level(level):
+				button.text += "\nWon"
+				button.tooltip_text = "Won. Playing it again earns no RP."
+			else:
+				var left: int = (def.wave_count() - GameState.best_wave(level)) * GameC.RP_PER_NEW_WAVE + def.win_rp
+				if GameState.best_wave(level) > 0:
+					button.text += "\nBest: wave %d of %d" % [GameState.best_wave(level), def.wave_count()]
+				button.tooltip_text = "Up to %d RP left to earn here: %d per wave you haven't cleared yet, %d for winning." % [
+					left, GameC.RP_PER_NEW_WAVE, def.win_rp]
 			button.button_down.connect(LevelState.start_level.bind(level))
 		else:
 			button.text = "LOCKED"

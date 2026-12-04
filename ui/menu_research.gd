@@ -251,7 +251,7 @@ func _style(button: Button, node: ResearchNode, color: Color, state: String, is_
 func _refresh_details() -> void:
 	if selected == &"":
 		detail_title.text = "Pick an upgrade"
-		detail_meta.text = "Earn research points by clearing new waves and earning stars."
+		detail_meta.text = "Earn RP by clearing a wave for the first time (%d RP each) and by winning a level the first time." % GameC.RP_PER_NEW_WAVE
 		detail_desc.text = ""
 		detail_numbers.text = ""
 		buy_button.text = "Buy"
@@ -265,8 +265,6 @@ func _refresh_details() -> void:
 		parts.append(column.lane_names[node.lane])
 	if node.max_level() > 1:
 		parts.append("level %d of %d" % [lvl, node.max_level()])
-	if node.capstone:
-		parts.append("capstone")
 	if node.requires.size() > 0:
 		parts.append("needs " + ", ".join(node.requires.map(func(r: StringName) -> String: return GameC.research_node(r).label)))
 	detail_title.text = node.label
